@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(IronAcoustic VERSION 1.0.0)
+project(FS_DISTORTION_1 VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,27 +15,27 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-juce_add_plugin(IronAcoustic
-    COMPANY_NAME                "IronDSP"
+juce_add_plugin(FS_DISTORTION_1
+    COMPANY_NAME                "FS Audio"
     IS_SYNTH                    FALSE
     NEEDS_MIDI_INPUT            FALSE
     NEEDS_MIDI_OUTPUT           FALSE
     IS_MIDI_EFFECT              FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD     FALSE
-    PLUGIN_MANUFACTURER_CODE    IrDs
-    PLUGIN_CODE                 IrAc
+    PLUGIN_MANUFACTURER_CODE    FsAu
+    PLUGIN_CODE                 Fsd1
     FORMATS                     VST3 Standalone
-    PRODUCT_NAME                "Iron Acoustic"
+    PRODUCT_NAME                "FS_DISTORTION_1"
 )
 
-target_sources(IronAcoustic
+target_sources(FS_DISTORTION_1
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
 )
 
-target_compile_definitions(IronAcoustic
+target_compile_definitions(FS_DISTORTION_1
     PUBLIC
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
@@ -43,7 +43,7 @@ target_compile_definitions(IronAcoustic
         JUCE_USE_MP3AUDIOFORMAT=1
 )
 
-target_link_libraries(IronAcoustic
+target_link_libraries(FS_DISTORTION_1
     PRIVATE
         juce::juce_audio_utils
         juce::juce_dsp

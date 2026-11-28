@@ -2,15 +2,33 @@
 #include "PluginEditor.h"
 #include <cmath>
 
-IronAcousticAudioProcessor::IronAcousticAudioProcessor()
+FSDistortion1AudioProcessor::FSDistortion1AudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "Parameters", createParameterLayout())
+      apvts (*this, nullptr, "Parameters", createParameterLayout()),
+      factoryPresets (buildFactoryPresets())
 {
 }
 
-juce::AudioProcessorValueTreeState::ParameterLayout IronAcousticAudioProcessor::createParameterLayout()
+std::vector<FactoryPreset> FSDistortion1AudioProcessor::buildFactoryPresets()
+{
+    // name, in, out, gate, comp, trem, clip, drive, low, loMid, hiMid, high, cab, dark, noisy, sludge, harsh, cold, overlord
+    return {
+        { "Default (Acoustic Metal)",  0.0f, -4.0f, -52.0f, 15.0f,  0.0f,  0.0f, 78.0f,  2.5f, -2.5f,  1.5f,  2.5f, true,   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
+        { "Blank Template (Init)",     0.0f,  0.0f, -80.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f, false,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
+        { "Overlord Cathedral Wall",   2.0f, -5.5f, -48.0f, 35.0f,  0.0f, 20.0f, 82.0f,  1.5f, -3.0f,  2.5f,  3.5f, true,  10.0f,  0.0f,  0.0f, 15.0f, 15.0f, 75.0f },
+        { "Modern Djent Chug",         3.0f, -4.5f, -40.0f, 45.0f,  0.0f, 40.0f, 84.0f,  2.0f, -5.0f,  4.5f,  3.0f, true,   0.0f,  0.0f,  0.0f, 22.0f,  0.0f, 15.0f },
+        { "Swedish Chainsaw HM-2",     4.0f, -5.5f, -45.0f, 25.0f,  0.0f, 35.0f, 92.0f,  4.0f, -1.5f,  5.5f,  4.5f, true,   0.0f, 18.0f, 12.0f, 82.0f,  0.0f,  0.0f },
+        { "Cavernous Doom Sludge",     2.0f, -5.0f, -56.0f, 40.0f,  0.0f, 25.0f, 88.0f,  3.5f,  3.0f, -2.5f, -2.0f, true,  48.0f, 15.0f, 80.0f,  0.0f,  0.0f, 40.0f },
+        { "Frostbitten Black Metal",   3.0f, -5.0f, -50.0f, 20.0f,  0.0f, 30.0f, 90.0f, -4.0f, -5.5f,  3.5f,  6.0f, true,   0.0f, 42.0f,  0.0f, 45.0f, 78.0f, 30.0f },
+        { "Industrial Stutter Trem",   2.0f, -4.5f, -44.0f, 50.0f, 68.0f, 45.0f, 85.0f,  2.0f, -4.0f,  3.0f,  4.0f, true,   0.0f, 10.0f,  0.0f, 35.0f, 35.0f, 55.0f },
+        { "Lo-Fi Broken Amp",          1.0f, -4.0f, -62.0f, 60.0f, 18.0f, 55.0f, 72.0f, -2.5f,  4.0f,  2.0f, -3.5f, true,  30.0f, 75.0f, 45.0f, 20.0f,  0.0f,  0.0f },
+        { "Acoustic Fuzz Monster",     4.0f, -6.0f, -50.0f, 30.0f,  0.0f, 65.0f, 96.0f,  3.0f,  1.0f, -1.5f,  1.5f, true,  35.0f, 22.0f, 62.0f, 30.0f,  0.0f, 48.0f }
+    };
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor::createParameterLayout()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
 
@@ -25,7 +43,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout IronAcousticAudioProcessor::
         juce::NormalisableRange<float> (-24.0f, 12.0f, 0.1f), -4.0f,
         juce::AudioParameterFloatAttributes().withLabel ("dB")));
 
-    // Dynamics & Distortion
+    // Top Row: Dynamics, Tremolo, Clipper & Hero Drive
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "gate", 1 }, "Gate",
         juce::NormalisableRange<float> (-80.0f, -10.0f, 0.5f), -52.0f,
@@ -33,17 +51,22 @@ juce::AudioProcessorValueTreeState::ParameterLayout IronAcousticAudioProcessor::
 
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "comp", 1 }, "Compressor",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 15.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
+
+    params.push_back (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "tremolo", 1 }, "Tremolo",
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 0.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
+
+    params.push_back (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "clipper", 1 }, "Clipper",
         juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 0.0f,
         juce::AudioParameterFloatAttributes().withLabel ("%")));
 
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "drive", 1 }, "Drive",
         juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 78.0f,
-        juce::AudioParameterFloatAttributes().withLabel ("%")));
-
-    params.push_back (std::make_unique<juce::AudioParameterFloat> (
-        juce::ParameterID { "clipper", 1 }, "Clipper",
-        juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 0.0f,
         juce::AudioParameterFloatAttributes().withLabel ("%")));
 
     // 4-Band Metal Tone Stack
@@ -104,26 +127,87 @@ juce::AudioProcessorValueTreeState::ParameterLayout IronAcousticAudioProcessor::
     return { params.begin(), params.end() };
 }
 
-juce::File IronAcousticAudioProcessor::getTestAudioPrefsFile()
+int FSDistortion1AudioProcessor::getNumPrograms()
 {
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-        .getChildFile ("IronAcoustic_last_test_audio.txt");
+    return static_cast<int> (factoryPresets.size());
 }
 
-bool IronAcousticAudioProcessor::loadTestAudioFile (const juce::File& file)
+int FSDistortion1AudioProcessor::getCurrentProgram()
+{
+    return currentPresetIndex.load();
+}
+
+void FSDistortion1AudioProcessor::setCurrentProgram (int index)
+{
+    applyPreset (index);
+}
+
+const juce::String FSDistortion1AudioProcessor::getProgramName (int index)
+{
+    if (index >= 0 && index < static_cast<int> (factoryPresets.size()))
+        return factoryPresets[static_cast<size_t> (index)].name;
+    return {};
+}
+
+void FSDistortion1AudioProcessor::applyPreset (int index)
+{
+    if (index < 0 || index >= static_cast<int> (factoryPresets.size()))
+        return;
+
+    currentPresetIndex.store (index);
+    const auto& p = factoryPresets[static_cast<size_t> (index)];
+
+    auto setParam = [this] (const char* paramID, float value)
+    {
+        if (auto* param = apvts.getParameter (paramID))
+        {
+            const float norm = param->convertTo0to1 (value);
+            param->beginChangeGesture();
+            param->setValueNotifyingHost (norm);
+            param->endChangeGesture();
+        }
+    };
+
+    setParam ("inputGain", p.inputGain);
+    setParam ("output",    p.output);
+    setParam ("gate",      p.gate);
+    setParam ("comp",      p.comp);
+    setParam ("tremolo",   p.tremolo);
+    setParam ("clipper",   p.clipper);
+    setParam ("drive",     p.drive);
+    setParam ("low",       p.low);
+    setParam ("loMid",     p.loMid);
+    setParam ("hiMid",     p.hiMid);
+    setParam ("high",      p.high);
+    setParam ("cabSim",    p.cabSim ? 1.0f : 0.0f);
+    setParam ("dark",      p.dark);
+    setParam ("noisy",     p.noisy);
+    setParam ("sludge",    p.sludge);
+    setParam ("harsh",     p.harsh);
+    setParam ("cold",      p.cold);
+    setParam ("overlord",  p.overlord);
+}
+
+juce::File FSDistortion1AudioProcessor::getTestAudioPrefsFile()
+{
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+        .getChildFile ("FS_DISTORTION_1_last_test_audio.txt");
+}
+
+bool FSDistortion1AudioProcessor::loadTestAudioFile (const juce::File& file)
 {
     if (! file.existsAsFile())
         return false;
 
     juce::AudioFormatManager formatManager;
-    formatManager.registerBasicFormats(); // Includes MP3, WAV, AIFF, FLAC
+    formatManager.registerBasicFormats();
 
     std::unique_ptr<juce::AudioFormatReader> reader (formatManager.createReaderFor (file));
     if (reader == nullptr || reader->lengthInSamples <= 0)
         return false;
 
     const int numChannels = juce::jlimit (1, 2, static_cast<int> (reader->numChannels));
-    const int maxSamples  = static_cast<int> (reader->sampleRate * 180.0); // Cap at 3 minutes
+    const int maxSamples  = static_cast<int> (reader->sampleRate * 180.0);
     const int numSamples  = static_cast<int> (juce::jmin<juce::int64> (reader->lengthInSamples, maxSamples));
 
     juce::AudioBuffer<float> tempBuffer (numChannels, numSamples);
@@ -142,7 +226,7 @@ bool IronAcousticAudioProcessor::loadTestAudioFile (const juce::File& file)
     return true;
 }
 
-bool IronAcousticAudioProcessor::tryAutoLoadLastTestAudio()
+bool FSDistortion1AudioProcessor::tryAutoLoadLastTestAudio()
 {
     if (! isStandalone() || hasAttemptedAutoLoad)
         return testAudioLoaded.load();
@@ -158,13 +242,13 @@ bool IronAcousticAudioProcessor::tryAutoLoadLastTestAudio()
     return false;
 }
 
-juce::String IronAcousticAudioProcessor::getLoadedTestAudioName() const
+juce::String FSDistortion1AudioProcessor::getLoadedTestAudioName() const
 {
     const juce::SpinLock::ScopedLockType lock (testAudioLock);
     return loadedTestAudioName;
 }
 
-bool IronAcousticAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool FSDistortion1AudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto mainOut = layouts.getMainOutputChannelSet();
     if (mainOut != juce::AudioChannelSet::mono() && mainOut != juce::AudioChannelSet::stereo())
@@ -176,7 +260,7 @@ bool IronAcousticAudioProcessor::isBusesLayoutSupported (const BusesLayout& layo
     return true;
 }
 
-void IronAcousticAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
+void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
     const auto numChannels = static_cast<juce::uint32> (juce::jmax (1, getTotalNumOutputChannels()));
@@ -198,7 +282,7 @@ void IronAcousticAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
     preCompressor.setRelease (85.0f);
     compDryBuffer.setSize (static_cast<int> (numChannels), safeBlock * 2, false, true, true);
 
-    // Automatic Acoustic Pre-EQ
+    // Pre-EQ
     preHPF.prepare (spec);
     preMidPush.prepare (spec);
     preFizzCut.prepare (spec);
@@ -236,24 +320,38 @@ void IronAcousticAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
     coldScoop.prepare (spec);
     coldIceShelf.prepare (spec);
 
-    // Overlord Parallel Wall
+    // Tremolo
+    tremoloPhase = 0.0;
+
+    // Overlord Parallel Wall (Chorus + Stereo Widening Delay + Balanced Epic EQ)
     overlordSubStates.assign (numChannels, MultiOctaveSubState{});
     overlordOctUpDC.assign (numChannels, DCBlockerState{});
+
     overlordChorusSize = static_cast<int> (sampleRate * 0.045) + 32;
     overlordChorusBuffers.assign (numChannels, std::vector<float> (static_cast<size_t> (overlordChorusSize), 0.0f));
     overlordChorusWritePos.assign (numChannels, 0);
     overlordLfoPhaseL = 0.0;
     overlordLfoPhaseR = 1.5707963;
 
+    overlordDelaySize = static_cast<int> (sampleRate * 0.25) + 64;
+    overlordDelayBuffers.assign (numChannels, std::vector<float> (static_cast<size_t> (overlordDelaySize), 0.0f));
+    overlordDelayWritePos.assign (numChannels, 0);
+    overlordDelayDamp.assign (numChannels, 0.0f);
+
     overlordSubBuffer.setSize (static_cast<int> (numChannels), safeBlock * 2, false, true, true);
     overlordWetBuffer.setSize (static_cast<int> (numChannels), safeBlock * 2, false, true, true);
 
+    overlordHPF.prepare (spec);
     overlordLowShelf.prepare (spec);
     overlordHighShelf.prepare (spec);
+
+    // Tight, controlled low foundation + crisp airy highs (prevents boomy sub buildup)
+    *overlordHPF.state = *juce::dsp::IIR::Coefficients<float>::makeHighPass (
+        sampleRate, 55.0f, 0.75f);
     *overlordLowShelf.state = *juce::dsp::IIR::Coefficients<float>::makeLowShelf (
-        sampleRate, 95.0f, 0.707f, juce::Decibels::decibelsToGain (8.5f));
+        sampleRate, 110.0f, 0.707f, juce::Decibels::decibelsToGain (2.5f));
     *overlordHighShelf.state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf (
-        sampleRate, 5500.0f, 0.707f, juce::Decibels::decibelsToGain (8.0f));
+        sampleRate, 5000.0f, 0.707f, juce::Decibels::decibelsToGain (5.5f));
 
     // 4-Band Tone Stack
     postLow.prepare (spec);
@@ -276,7 +374,6 @@ void IronAcousticAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
     *cabLPF1.state = *juce::dsp::IIR::Coefficients<float>::makeLowPass (sampleRate, 4600.0f, 0.85f);
     *cabLPF2.state = *juce::dsp::IIR::Coefficients<float>::makeLowPass (sampleRate, 4600.0f, 0.85f);
 
-    // Reset filter cache
     lastAutoHPF = -1.0f;
     lastLowDb = lastLoMidDb = lastHiMidDb = lastHighDb = -999.0f;
     lastDark = lastSludge = lastHarsh = lastCold = -1.0f;
@@ -292,22 +389,20 @@ void IronAcousticAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
     smoothedOutputGain.setCurrentAndTargetValue (
         juce::Decibels::decibelsToGain (apvts.getRawParameterValue ("output")->load()));
 
-    // Real-time analyzer buffers
     analyzerFifo.reset();
     analyzerPreScratch.assign (static_cast<size_t> (safeBlock * 2), 0.0f);
     analyzerPostScratch.assign (static_cast<size_t> (safeBlock * 2), 0.0f);
 }
 
-void IronAcousticAudioProcessor::releaseResources()
+void FSDistortion1AudioProcessor::releaseResources()
 {
     if (oversampler)
         oversampler->reset();
 }
 
-void IronAcousticAudioProcessor::updateFilters (float lowDb, float loMidDb, float hiMidDb, float highDb,
-                                                float dark, float sludge, float harsh, float cold)
+void FSDistortion1AudioProcessor::updateFilters (float lowDb, float loMidDb, float hiMidDb, float highDb,
+                                                 float dark, float sludge, float harsh, float cold)
 {
-    // Automatic acoustic boom tamer (~155 Hz tight metal cut, relaxes down to 65 Hz under Sludge)
     const float autoHPF = juce::jmax (65.0f, 155.0f - sludge * 90.0f);
     if (std::abs (autoHPF - lastAutoHPF) > 0.01f)
     {
@@ -378,7 +473,7 @@ void IronAcousticAudioProcessor::updateFilters (float lowDb, float loMidDb, floa
     }
 }
 
-void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
 
@@ -389,7 +484,7 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear (i, 0, numSamples);
 
-    // Standalone Audio File Looper (WAV/MP3/FLAC/AIFF)
+    // Standalone Audio File Looper (WAV / MP3 / FLAC / AIFF)
     if (isStandalone() && testAudioLoaded.load())
     {
         buffer.clear();
@@ -429,8 +524,9 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     const float outDb     = apvts.getRawParameterValue ("output")->load();
     const float gateDb    = apvts.getRawParameterValue ("gate")->load();
     const float comp      = apvts.getRawParameterValue ("comp")->load() / 100.0f;
-    const float driveNorm = apvts.getRawParameterValue ("drive")->load() / 100.0f;
+    const float tremolo   = apvts.getRawParameterValue ("tremolo")->load() / 100.0f;
     const float clipper   = apvts.getRawParameterValue ("clipper")->load() / 100.0f;
+    const float driveNorm = apvts.getRawParameterValue ("drive")->load() / 100.0f;
 
     const float lowDb     = apvts.getRawParameterValue ("low")->load();
     const float loMidDb   = apvts.getRawParameterValue ("loMid")->load();
@@ -449,7 +545,7 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     smoothedDrive.setTargetValue (driveNorm);
     smoothedOutputGain.setTargetValue (juce::Decibels::decibelsToGain (outDb));
 
-    // Stage 0: Input Gain + Capture Pre-FX audio for Real-Time Analyzer
+    // Stage 0: Input Gain + Capture Pre-FX Audio for Real-Time Analyzer
     const int analyzerCount = juce::jmin (numSamples, static_cast<int> (analyzerPreScratch.size()));
     const float invCh = 1.0f / static_cast<float> (juce::jmax (1, totalNumOutputChannels));
 
@@ -467,15 +563,22 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             analyzerPreScratch[static_cast<size_t> (s)] = monoSum * invCh;
     }
 
-    noiseGate.setThreshold (gateDb);
     updateFilters (lowDb, loMidDb, hiMidDb, highDb, dark, sludge, harsh, cold);
 
     juce::dsp::AudioBlock<float> block (buffer);
     juce::dsp::ProcessContextReplacing<float> context (block);
 
-    // Stage 1: Gate + Automatic Acoustic Pre-EQ
-    noiseGate.process (context);
-    preHPF.process (context);
+    // Stage 1: Noise Gate (bypassed cleanly at -80 dB for Blank Template)
+    if (gateDb > -79.5f)
+    {
+        noiseGate.setThreshold (gateDb);
+        noiseGate.process (context);
+    }
+
+    const bool distortionActive = (driveNorm > 0.005f || sludge > 0.005f || harsh > 0.005f);
+
+    if (distortionActive)
+        preHPF.process (context);
 
     // Stage 1b: Pre-Distortion Punch Compressor
     if (comp > 0.005f && numSamples <= compDryBuffer.getNumSamples())
@@ -500,14 +603,14 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         }
     }
 
-    // Track clean Overlord multi-octaves (-1 & -2 Oct) BEFORE heavy distortion smears pitch
+    // Track clean Overlord sub-octaves (-1 & -2 Oct) BEFORE heavy distortion smears pitch
     const int safeOverlordSamples = juce::jmin (numSamples, overlordSubBuffer.getNumSamples());
     if (overlord > 0.005f && safeOverlordSamples > 0)
     {
-        const float lpCoeff = 1.0f - std::exp (-2.0f * juce::MathConstants<float>::pi * 165.0f
+        const float lpCoeff = 1.0f - std::exp (-2.0f * juce::MathConstants<float>::pi * 155.0f
                                                / static_cast<float> (currentSampleRate));
         const float envAtt  = 1.0f - std::exp (-1.0f / (0.004f * static_cast<float> (currentSampleRate)));
-        const float envRel  = 1.0f - std::exp (-1.0f / (0.110f * static_cast<float> (currentSampleRate)));
+        const float envRel  = 1.0f - std::exp (-1.0f / (0.105f * static_cast<float> (currentSampleRate)));
 
         for (int ch = 0; ch < totalNumOutputChannels && ch < overlordSubBuffer.getNumChannels(); ++ch)
         {
@@ -522,13 +625,17 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             {
                 float sub1 = 0.0f, sub2 = 0.0f;
                 overlordSubStates[chIdx].process (src[s], lpCoeff, envAtt, envRel, sub1, sub2);
-                subDst[s] = std::tanh ((sub1 * 1.6f + sub2 * 1.25f) * 2.2f);
+                // Controlled sub blend so Overlord adds huge weight without drowning the mix
+                subDst[s] = std::tanh ((sub1 * 0.55f + sub2 * 0.24f) * 1.6f);
             }
         }
     }
 
-    preMidPush.process (context);
-    preFizzCut.process (context);
+    if (distortionActive)
+    {
+        preMidPush.process (context);
+        preFizzCut.process (context);
+    }
 
     // Pre-Distortion Mutations: DARK sub-octave & NOISY raw static/crackle
     if (dark > 0.005f || noisy > 0.005f)
@@ -553,7 +660,7 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
                 {
                     float sub1 = 0.0f, sub2 = 0.0f;
                     darkSubStates[chIdx].process (x, lpCoeff, envAtt, envRel, sub1, sub2);
-                    x += sub1 * (dark * 0.85f);
+                    x += sub1 * (dark * 0.65f);
                 }
 
                 if (noisy > 0.005f)
@@ -571,58 +678,65 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         }
     }
 
-    // Stage 2: 4x Oversampled Cascaded Metal Distortion + SLUDGE & HARSH Waveshaping
-    auto oversampledBlock = oversampler->processSamplesUp (block);
-    const auto osChannels = oversampledBlock.getNumChannels();
-    const auto osSamples  = oversampledBlock.getNumSamples();
-    const float osSR      = static_cast<float> (currentSampleRate * 4.0);
-    const float sagAtt    = 1.0f - std::exp (-1.0f / (0.014f * osSR));
-    const float sagRel    = 1.0f - std::exp (-1.0f / (0.160f * osSR));
-
-    for (size_t s = 0; s < osSamples; ++s)
+    // Stage 2: 4x Oversampled Cascaded Metal Distortion (clean pass-through when Drive/Sludge/Harsh = 0)
+    if (distortionActive)
     {
-        const float d     = smoothedDrive.getNextValue();
-        const float gain1 = 3.0f + d * 24.0f + sludge * 12.0f + harsh * 10.0f;
-        const float gain2 = 2.0f + d * 18.0f + sludge * 14.0f + harsh * 12.0f;
+        auto oversampledBlock = oversampler->processSamplesUp (block);
+        const auto osChannels = oversampledBlock.getNumChannels();
+        const auto osSamples  = oversampledBlock.getNumSamples();
+        const float osSR      = static_cast<float> (currentSampleRate * 4.0);
+        const float sagAtt    = 1.0f - std::exp (-1.0f / (0.014f * osSR));
+        const float sagRel    = 1.0f - std::exp (-1.0f / (0.160f * osSR));
 
-        for (size_t ch = 0; ch < osChannels; ++ch)
+        for (size_t s = 0; s < osSamples; ++s)
         {
-            if (ch >= dcBlockStage1.size())
-                continue;
+            const float d     = smoothedDrive.getNextValue();
+            const float gain1 = 2.5f + d * 25.0f + sludge * 12.0f + harsh * 10.0f;
+            const float gain2 = 1.8f + d * 19.0f + sludge * 14.0f + harsh * 12.0f;
 
-            auto* channelData = oversampledBlock.getChannelPointer (ch);
-            float x = channelData[s];
-
-            const float absX = std::abs (x);
-            float& env = sludgeEnv[ch];
-            env += (absX > env ? sagAtt : sagRel) * (absX - env);
-
-            const float dynamicBias = 0.18f + sludge * (0.35f + juce::jmin (env * 4.0f, 1.4f));
-            x = std::tanh (x * gain1 + dynamicBias) - std::tanh (dynamicBias);
-            x = dcBlockStage1[ch].process (x);
-
-            const float driven = x * gain2;
-            if (driven >= 0.0f)
-                x = std::tanh (driven * (1.65f + sludge * 0.9f));
-            else
-                x = std::tanh (driven * (0.95f - sludge * 0.25f)) * 1.05f;
-
-            if (harsh > 0.005f)
+            for (size_t ch = 0; ch < osChannels; ++ch)
             {
-                const float folded  = std::sin (x * (2.6f + harsh * 4.5f));
-                const float clipped = juce::jlimit (-0.52f, 0.52f, x * (1.5f + harsh * 2.2f)) * 1.75f;
-                x = x * (1.0f - harsh * 0.55f) + (folded * 0.45f + clipped * 0.55f) * (harsh * 0.72f);
+                if (ch >= dcBlockStage1.size())
+                    continue;
+
+                auto* channelData = oversampledBlock.getChannelPointer (ch);
+                float x = channelData[s];
+
+                const float absX = std::abs (x);
+                float& env = sludgeEnv[ch];
+                env += (absX > env ? sagAtt : sagRel) * (absX - env);
+
+                const float dynamicBias = 0.18f + sludge * (0.35f + juce::jmin (env * 4.0f, 1.4f));
+                x = std::tanh (x * gain1 + dynamicBias) - std::tanh (dynamicBias);
+                x = dcBlockStage1[ch].process (x);
+
+                const float driven = x * gain2;
+                if (driven >= 0.0f)
+                    x = std::tanh (driven * (1.65f + sludge * 0.9f));
+                else
+                    x = std::tanh (driven * (0.95f - sludge * 0.25f)) * 1.05f;
+
+                if (harsh > 0.005f)
+                {
+                    const float folded  = std::sin (x * (2.6f + harsh * 4.5f));
+                    const float clipped = juce::jlimit (-0.52f, 0.52f, x * (1.5f + harsh * 2.2f)) * 1.75f;
+                    x = x * (1.0f - harsh * 0.55f) + (folded * 0.45f + clipped * 0.55f) * (harsh * 0.72f);
+                }
+
+                if (sludge > 0.005f)
+                    x /= (1.0f + sludge * env * 2.8f);
+
+                x = dcBlockStage2[ch].process (x);
+                channelData[s] = x * 0.45f;
             }
-
-            if (sludge > 0.005f)
-                x /= (1.0f + sludge * env * 2.8f);
-
-            x = dcBlockStage2[ch].process (x);
-            channelData[s] = x * 0.45f;
         }
-    }
 
-    oversampler->processSamplesDown (block);
+        oversampler->processSamplesDown (block);
+    }
+    else
+    {
+        smoothedDrive.skip (numSamples * 4);
+    }
 
     // Stage 3: 4-Band Tone Stack (Low, Lo Mid, Hi Mid, High)
     postLow.process (context);
@@ -696,11 +810,41 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         cabLPF2.process (context);
     }
 
-    // Stage 6: OVERLORD (Duplicate + Multi-Octaves [-2, -1, +1] + Stereo Chorus + Crisp Highs & Powerful Lows)
+    // Stage 5b: Rhythmic Metal Tremolo (placed before Overlord so epic delay blooms off the chops)
+    if (tremolo > 0.005f)
+    {
+        const double rateHz  = 2.5 + static_cast<double> (tremolo) * 11.5; // 2.5 Hz doom pulse -> 14 Hz stutter
+        const double phaseInc = (2.0 * juce::MathConstants<double>::pi * rateHz) / currentSampleRate;
+        const float depth     = juce::jmin (0.94f, tremolo * 0.96f);
+        const float steepness = 1.0f + tremolo * 4.5f;
+        const float normTanh  = 1.0f / std::tanh (steepness);
+
+        for (int s = 0; s < numSamples; ++s)
+        {
+            const float sineVal = static_cast<float> (std::sin (tremoloPhase));
+            const float shaped  = std::tanh (sineVal * steepness) * normTanh;
+            const float envGain = 1.0f - depth * (0.5f - 0.5f * shaped);
+
+            tremoloPhase += phaseInc;
+            if (tremoloPhase >= 2.0 * juce::MathConstants<double>::pi)
+                tremoloPhase -= 2.0 * juce::MathConstants<double>::pi;
+
+            for (int ch = 0; ch < totalNumOutputChannels; ++ch)
+                buffer.setSample (ch, s, buffer.getSample (ch, s) * envGain);
+        }
+    }
+
+    // Stage 6: OVERLORD (Balanced Multi-Octaves + Stereo Chorus Doubler + Widening Stereo Delay + Crisp Highs/Tight Lows)
     if (overlord > 0.005f && safeOverlordSamples > 0 && numSamples <= overlordWetBuffer.getNumSamples())
     {
-        const double incL = (2.0 * juce::MathConstants<double>::pi * 0.47) / currentSampleRate;
-        const double incR = (2.0 * juce::MathConstants<double>::pi * 0.63) / currentSampleRate;
+        const double incL = (2.0 * juce::MathConstants<double>::pi * 0.45) / currentSampleRate;
+        const double incR = (2.0 * juce::MathConstants<double>::pi * 0.61) / currentSampleRate;
+
+        const int delaySamplesL = juce::jlimit (16, overlordDelaySize - 4,
+                                                static_cast<int> (currentSampleRate * (0.024 + overlord * 0.018)));
+        const int delaySamplesR = juce::jlimit (16, overlordDelaySize - 4,
+                                                static_cast<int> (currentSampleRate * (0.037 + overlord * 0.026)));
+        const float delayFb = 0.14f + overlord * 0.22f;
 
         for (int s = 0; s < safeOverlordSamples; ++s)
         {
@@ -712,29 +856,45 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             if (overlordLfoPhaseL >= 2.0 * juce::MathConstants<double>::pi) overlordLfoPhaseL -= 2.0 * juce::MathConstants<double>::pi;
             if (overlordLfoPhaseR >= 2.0 * juce::MathConstants<double>::pi) overlordLfoPhaseR -= 2.0 * juce::MathConstants<double>::pi;
 
+            // Read existing stereo widening delay taps first so cross-channel echo can interact cleanly
+            float delayedTap[2] = { 0.0f, 0.0f };
+            const int activeCh = juce::jmin (2, totalNumOutputChannels);
+            for (int ch = 0; ch < activeCh; ++ch)
+            {
+                const auto chIdx = static_cast<size_t> (ch);
+                if (chIdx >= overlordDelayBuffers.size())
+                    continue;
+
+                const int dSamp = (ch == 0) ? delaySamplesL : delaySamplesR;
+                int rIdx = overlordDelayWritePos[chIdx] - dSamp;
+                if (rIdx < 0)
+                    rIdx += overlordDelaySize;
+                delayedTap[ch] = overlordDelayBuffers[chIdx][static_cast<size_t> (rIdx)];
+            }
+
             for (int ch = 0; ch < totalNumOutputChannels && ch < overlordWetBuffer.getNumChannels(); ++ch)
             {
                 const auto chIdx = static_cast<size_t> (ch);
-                if (chIdx >= overlordChorusBuffers.size())
+                if (chIdx >= overlordChorusBuffers.size() || chIdx >= overlordDelayBuffers.size())
                     continue;
 
                 const float src = buffer.getSample (ch, s);
 
                 // +1 Octave shimmer via full-wave rectification + DC block
-                const float octUp = overlordOctUpDC[chIdx].process (std::abs (src)) * 0.85f;
-                const float dupFeed = src + octUp * 0.55f;
+                const float octUp   = overlordOctUpDC[chIdx].process (std::abs (src)) * 0.72f;
+                const float dupFeed = src * 0.85f + octUp * 0.42f;
 
-                // Slight stereo-spread chorus / doubler
+                // Slight stereo chorus doubler
                 auto& cBuf = overlordChorusBuffers[chIdx];
-                int& wp    = overlordChorusWritePos[chIdx];
-                cBuf[static_cast<size_t> (wp)] = dupFeed;
+                int& cWp   = overlordChorusWritePos[chIdx];
+                cBuf[static_cast<size_t> (cWp)] = dupFeed;
 
-                const float baseMs  = (ch % 2 == 0) ? 9.5f : 13.5f;
-                const float modMs   = ((ch % 2 == 0) ? lfoL : lfoR) * (1.6f + overlord * 1.4f);
-                const float dSamp   = juce::jlimit (2.0f, static_cast<float> (overlordChorusSize - 3),
-                                                    static_cast<float> (currentSampleRate) * (baseMs + modMs) * 0.001f);
+                const float baseMs = (ch % 2 == 0) ? 8.5f : 12.8f;
+                const float modMs  = ((ch % 2 == 0) ? lfoL : lfoR) * (1.4f + overlord * 1.2f);
+                const float dSamp  = juce::jlimit (2.0f, static_cast<float> (overlordChorusSize - 3),
+                                                   static_cast<float> (currentSampleRate) * (baseMs + modMs) * 0.001f);
 
-                float readPos = static_cast<float> (wp) - dSamp;
+                float readPos = static_cast<float> (cWp) - dSamp;
                 if (readPos < 0.0f)
                     readPos += static_cast<float> (overlordChorusSize);
 
@@ -744,25 +904,40 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 
                 const float chorusedDup = cBuf[static_cast<size_t> (idx0)] * (1.0f - frac)
                                         + cBuf[static_cast<size_t> (idx1)] * frac;
+                cWp = (cWp + 1) % overlordChorusSize;
 
-                wp = (wp + 1) % overlordChorusSize;
+                // Widening stereo delay with gentle cross-feed and warm damping
+                const float otherTap = (activeCh > 1) ? delayedTap[1 - (ch % 2)] : delayedTap[0];
+                const float fbSignal = delayedTap[ch % 2] * 0.65f + otherTap * 0.35f;
+                overlordDelayDamp[chIdx] = 0.68f * overlordDelayDamp[chIdx] + 0.32f * fbSignal;
 
-                // Combine chorused duplicate + octave-up + clean-tracked -1/-2 sub-octaves
+                int& dWp = overlordDelayWritePos[chIdx];
+                overlordDelayBuffers[chIdx][static_cast<size_t> (dWp)] =
+                    std::tanh (chorusedDup + overlordDelayDamp[chIdx] * delayFb);
+                dWp = (dWp + 1) % overlordDelaySize;
+
+                // Controlled sub-octave layer + chorused duplicate + crisp +1 oct + wide delay
                 const float subOct = overlordSubBuffer.getSample (ch, s);
-                overlordWetBuffer.setSample (ch, s, chorusedDup * 0.85f + octUp * 0.30f + subOct * 0.55f);
+                const float epicLayer = chorusedDup * 0.58f
+                                      + delayedTap[ch % 2] * 0.44f
+                                      + octUp * 0.24f
+                                      + subOct * 0.22f;
+
+                overlordWetBuffer.setSample (ch, s, epicLayer);
             }
         }
 
-        // Shape the Overlord layer with Powerful Lows (95 Hz) and Crisp Highs (5.5 kHz)
+        // Shape Overlord with 55 Hz sub-cleanup HPF, tight +2.5 dB low weight, and +5.5 dB crisp highs
         juce::dsp::AudioBlock<float> wetBlock (overlordWetBuffer.getArrayOfWritePointers(),
                                                static_cast<size_t> (totalNumOutputChannels),
                                                static_cast<size_t> (safeOverlordSamples));
         juce::dsp::ProcessContextReplacing<float> wetCtx (wetBlock);
+        overlordHPF.process (wetCtx);
         overlordLowShelf.process (wetCtx);
         overlordHighShelf.process (wetCtx);
 
-        const float mainKeep = 1.0f - overlord * 0.12f;
-        const float wetGain  = overlord * 0.85f;
+        const float mainKeep = 1.0f - overlord * 0.14f;
+        const float wetGain  = overlord * 0.72f;
         for (int ch = 0; ch < totalNumOutputChannels && ch < overlordWetBuffer.getNumChannels(); ++ch)
         {
             auto* dst = buffer.getWritePointer (ch);
@@ -772,7 +947,7 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         }
     }
 
-    // Stage 7: Master Clipper (hard-shaves peaks for loudness & squared waveshape)
+    // Stage 7: Master Clipper
     if (clipper > 0.005f)
     {
         const float preDrive = 1.0f + clipper * 3.8f;
@@ -793,7 +968,7 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         }
     }
 
-    // Stage 8: Output Gain + Safety Soft Ceiling + Push Post-FX to Real-Time Analyzer
+    // Stage 8: Output Gain + Safety Ceiling + Push Post-FX to Real-Time Analyzer
     for (int s = 0; s < numSamples; ++s)
     {
         const float outGain = smoothedOutputGain.getNextValue();
@@ -812,26 +987,32 @@ void IronAcousticAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         analyzerFifo.pushBlock (analyzerPreScratch.data(), analyzerPostScratch.data(), analyzerCount);
 }
 
-juce::AudioProcessorEditor* IronAcousticAudioProcessor::createEditor()
+juce::AudioProcessorEditor* FSDistortion1AudioProcessor::createEditor()
 {
-    return new IronAcousticAudioProcessorEditor (*this);
+    return new FSDistortion1AudioProcessorEditor (*this);
 }
 
-void IronAcousticAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
+void FSDistortion1AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
+    state.setProperty ("presetIndex", currentPresetIndex.load(), nullptr);
     std::unique_ptr<juce::XmlElement> xml (state.createXml());
     copyXmlToBinary (*xml, destData);
 }
 
-void IronAcousticAudioProcessor::setStateInformation (const void* data, int sizeInBytes)
+void FSDistortion1AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
     if (xmlState != nullptr && xmlState->hasTagName (apvts.state.getType()))
-        apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
+    {
+        auto tree = juce::ValueTree::fromXml (*xmlState);
+        if (tree.hasProperty ("presetIndex"))
+            currentPresetIndex.store (static_cast<int> (tree.getProperty ("presetIndex")));
+        apvts.replaceState (tree);
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new IronAcousticAudioProcessor();
+    return new FSDistortion1AudioProcessor();
 }

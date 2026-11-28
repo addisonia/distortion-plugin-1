@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_dsp/juce_dsp.h>
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -12,7 +13,7 @@
 
 struct AnalyzerFifo
 {
-    static constexpr int capacity = 8192;
+    static constexpr int capacity = 16384;
 
     juce::AbstractFifo fifo { capacity };
     std::array<float, capacity> pre  {};
@@ -67,11 +68,34 @@ struct AnalyzerFifo
     void reset() noexcept { fifo.reset(); }
 };
 
-class IronAcousticAudioProcessor : public juce::AudioProcessor
+struct FactoryPreset
+{
+    const char* name;
+    float inputGain;
+    float output;
+    float gate;
+    float comp;
+    float tremolo;
+    float clipper;
+    float drive;
+    float low;
+    float loMid;
+    float hiMid;
+    float high;
+    bool  cabSim;
+    float dark;
+    float noisy;
+    float sludge;
+    float harsh;
+    float cold;
+    float overlord;
+};
+
+class FSDistortion1AudioProcessor : public juce::AudioProcessor
 {
 public:
-    IronAcousticAudioProcessor();
-    ~IronAcousticAudioProcessor() override = default;
+    FSDistortion1AudioProcessor();
+    ~FSDistortion1AudioProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -86,13 +110,17 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return 0.25; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return {}; }
+    // FabFilter-style Factory Presets + Host Program Support
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
+
+    const std::vector<FactoryPreset>& getFactoryPresets() const noexcept { return factoryPresets; }
+    void applyPreset (int index);
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
@@ -186,10 +214,14 @@ private:
         }
     };
 
+    static std::vector<FactoryPreset> buildFactoryPresets();
     static juce::File getTestAudioPrefsFile();
 
     void updateFilters (float lowDb, float loMidDb, float hiMidDb, float highDb,
                         float dark, float sludge, float harsh, float cold);
+
+    std::vector<FactoryPreset> factoryPresets;
+    std::atomic<int> currentPresetIndex { 0 };
 
     double currentSampleRate = 44100.0;
 
@@ -198,7 +230,7 @@ private:
     juce::dsp::Compressor<float> preCompressor;
     juce::AudioBuffer<float> compDryBuffer;
 
-    // 2. Pre-Distortion Acoustic Tamer (automatic body rumble control)
+    // 2. Pre-Distortion Acoustic Tamer
     FilterDuplicator preHPF;
     FilterDuplicator preMidPush;
     FilterDuplicator preFizzCut;
@@ -224,7 +256,10 @@ private:
     FilterDuplicator coldScoop;
     FilterDuplicator coldIceShelf;
 
-    // 5. Overlord Parallel Wall (Multi-Octave + Chorus Doubler + Crisp Highs + Powerful Lows)
+    // 5. Tremolo LFO
+    double tremoloPhase = 0.0;
+
+    // 6. Overlord Epic Parallel Wall (Multi-Octaves + Stereo Chorus + Widening Delay + Crisp Highs/Tight Lows)
     std::vector<MultiOctaveSubState> overlordSubStates;
     std::vector<DCBlockerState> overlordOctUpDC;
     std::vector<std::vector<float>> overlordChorusBuffers;
@@ -232,25 +267,32 @@ private:
     int overlordChorusSize = 2048;
     double overlordLfoPhaseL = 0.0;
     double overlordLfoPhaseR = 1.5707963;
+
+    std::vector<std::vector<float>> overlordDelayBuffers;
+    std::vector<int> overlordDelayWritePos;
+    std::vector<float> overlordDelayDamp;
+    int overlordDelaySize = 8192;
+
     juce::AudioBuffer<float> overlordSubBuffer;
     juce::AudioBuffer<float> overlordWetBuffer;
+    FilterDuplicator overlordHPF;
     FilterDuplicator overlordLowShelf;
     FilterDuplicator overlordHighShelf;
 
-    // 6. Post-Distortion 4-Band Tone Stack
+    // 7. Post-Distortion 4-Band Tone Stack
     FilterDuplicator postLow;
     FilterDuplicator postLoMid;
     FilterDuplicator postHiMid;
     FilterDuplicator postHigh;
 
-    // 7. Built-In 4x12 Cabinet Emulation
+    // 8. Built-In 4x12 Cabinet Emulation
     FilterDuplicator cabHPF;
     FilterDuplicator cabThump;
     FilterDuplicator cabFizzNotch;
     FilterDuplicator cabLPF1;
     FilterDuplicator cabLPF2;
 
-    // Cached parameters
+    // Cached filter parameters
     float lastAutoHPF  = -1.0f;
     float lastLowDb    = -999.0f;
     float lastLoMidDb  = -999.0f;
@@ -280,5 +322,5 @@ private:
     std::atomic<bool> testAudioPlaying { false };
     bool hasAttemptedAutoLoad = false;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (IronAcousticAudioProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FSDistortion1AudioProcessor)
 };
