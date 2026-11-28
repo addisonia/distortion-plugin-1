@@ -8,6 +8,7 @@ namespace
     const juce::Colour kCrimson       (0xff99082c); // Signature #99082c
     const juce::Colour kCrimsonBright (0xffc91240);
     const juce::Colour kCrimsonDim    (0xff5e051b);
+    const juce::Colour kDustyRed      (0xffb05353); // Gate, Comp, Tremolo, Clip, Tone Stack
 }
 
 //==============================================================================
@@ -18,7 +19,7 @@ MetalLookAndFeel::MetalLookAndFeel()
     setDefaultSansSerifTypefaceName ("Share Tech Mono");
 
     setColour (juce::Slider::rotarySliderFillColourId,         kCrimson);
-    setColour (juce::Slider::trackColourId,                    kCrimson);
+    setColour (juce::Slider::trackColourId,                    kDustyRed);
     setColour (juce::Slider::textBoxTextColourId,              juce::Colour (0xffeef0f6));
     setColour (juce::Slider::textBoxOutlineColourId,           juce::Colours::transparentBlack);
     setColour (juce::Slider::textBoxBackgroundColourId,        juce::Colour (0xff191a22));
@@ -48,7 +49,6 @@ juce::Font MetalLookAndFeel::makeTechFont (float height, bool bold)
 
 juce::Font MetalLookAndFeel::makeNumberFont (float height)
 {
-    // Clean, thin, high-legibility font for all numeric readouts
     auto opts = juce::FontOptions (height, juce::Font::plain)
                     .withName ("Segoe UI");
     return juce::Font (opts);
@@ -65,7 +65,7 @@ juce::Font MetalLookAndFeel::getLabelFont (juce::Label& label)
 
 juce::Font MetalLookAndFeel::getTextButtonFont (juce::TextButton&, int buttonHeight)
 {
-    return makeTechFont (juce::jlimit (10.0f, 13.0f, static_cast<float> (buttonHeight) * 0.54f), true);
+    return makeTechFont (juce::jlimit (10.0f, 13.0f, static_cast<float> (buttonHeight) * 0.52f), true);
 }
 
 juce::Font MetalLookAndFeel::getComboBoxFont (juce::ComboBox&)
@@ -100,8 +100,9 @@ void MetalLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
                                          juce::Slider& slider)
 {
     const bool isCompact = static_cast<bool> (slider.getProperties().getWithDefault ("compactIO", false));
-    const bool isBipolar = static_cast<bool> (slider.getProperties().getWithDefault ("bipolar", false));
+    const bool isBipolar = static_cast<bool> (slider.getProperties().getWithDefault ("bipolar",   false));
     const bool isHero    = static_cast<bool> (slider.getProperties().getWithDefault ("heroDrive", false));
+    const bool colorFade = static_cast<bool> (slider.getProperties().getWithDefault ("colorFade", false));
 
     const float pad    = isCompact ? 3.5f : (isHero ? 7.5f : 5.0f);
     const auto radius  = juce::jmax (5.0f, static_cast<float> (juce::jmin (width / 2, height / 2)) - pad);
@@ -113,23 +114,35 @@ void MetalLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const auto angle   = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
     const auto accent  = slider.findColour (juce::Slider::rotarySliderFillColourId);
 
+    // Outer glow for Hero DRIVE or Color-Fading Mutation Dials
     if (isHero)
     {
-        const float glowRadius = radius + 7.5f;
+        const float glowRadius = radius + 8.0f;
         juce::ColourGradient halo (kCrimsonBright.withAlpha (0.34f + sliderPos * 0.28f), centreX, centreY,
                                    kCrimson.withAlpha (0.0f), centreX + glowRadius, centreY, true);
         g.setGradientFill (halo);
         g.fillEllipse (centreX - glowRadius, centreY - glowRadius, glowRadius * 2.0f, glowRadius * 2.0f);
     }
+    else if (colorFade && sliderPos > 0.01f)
+    {
+        const float glowRadius = radius + 6.5f;
+        juce::ColourGradient halo (accent.withAlpha (0.38f * sliderPos), centreX, centreY,
+                                   accent.withAlpha (0.0f), centreX + glowRadius, centreY, true);
+        g.setGradientFill (halo);
+        g.fillEllipse (centreX - glowRadius, centreY - glowRadius, glowRadius * 2.0f, glowRadius * 2.0f);
+    }
 
-    const float arcRadius = radius + (isHero ? 4.2f : 2.5f);
-    const float trackW    = isHero ? 4.4f : (isCompact ? 2.2f : 2.8f);
+    const float arcRadius = radius + (isHero ? 4.2f : 2.6f);
+    const float trackW    = isHero ? 4.4f : (isCompact ? 2.2f : 3.0f);
     juce::Path bgArc;
     bgArc.addCentredArc (centreX, centreY, arcRadius, arcRadius, 0.0f,
                          rotaryStartAngle, rotaryEndAngle, true);
     g.setColour (juce::Colour (0xff2b2c36));
     g.strokePath (bgArc, juce::PathStrokeType (trackW, juce::PathStrokeType::curved,
                                                juce::PathStrokeType::rounded));
+
+    // Knob Body Fill
+    juce::Colour pointerColour (0xfff5f5f8);
 
     if (isHero)
     {
@@ -141,6 +154,27 @@ void MetalLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
         g.setColour (kCrimsonBright);
         g.drawEllipse (rx, ry, rw, rw, 2.2f);
     }
+    else if (colorFade)
+    {
+        // Smoothly fades the knob body from dark metallic charcoal into its respective color as sliderPos -> 1.0
+        const juce::Colour baseTop (0xff272831);
+        const juce::Colour baseBot (0xff1b1c23);
+        const juce::Colour fadeTop = baseTop.interpolatedWith (accent.brighter (0.14f), sliderPos * 0.92f);
+        const juce::Colour fadeBot = baseBot.interpolatedWith (accent.darker   (0.18f), sliderPos * 0.88f);
+
+        juce::ColourGradient bodyGrad (fadeTop, centreX, ry, fadeBot, centreX, ry + rw, false);
+        g.setGradientFill (bodyGrad);
+        g.fillEllipse (rx, ry, rw, rw);
+
+        const juce::Colour rimCol = juce::Colour (0xff3d3e4a).interpolatedWith (accent.brighter (0.35f), sliderPos);
+        g.setColour (rimCol);
+        g.drawEllipse (rx, ry, rw, rw, 1.8f);
+
+        // Switch pointer to dark obsidian on bright colors (Noisy, Harsh, Cold) when turned up
+        const juce::Colour midCol = fadeTop.interpolatedWith (fadeBot, 0.5f);
+        if (midCol.getPerceivedBrightness() > 0.56f)
+            pointerColour = juce::Colour (0xff121318);
+    }
     else
     {
         g.setColour (isCompact ? juce::Colour (0xff1c1d24) : juce::Colour (0xff23242c));
@@ -150,6 +184,7 @@ void MetalLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
         g.drawEllipse (rx, ry, rw, rw, isCompact ? 1.2f : 1.7f);
     }
 
+    // Active Value Arc
     float arcStart = rotaryStartAngle;
     if (isBipolar)
     {
@@ -165,6 +200,7 @@ void MetalLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
                                                   juce::PathStrokeType::curved,
                                                   juce::PathStrokeType::rounded));
 
+    // Pointer Indicator
     juce::Path pointer;
     const float pointerLength    = radius * (isHero ? 0.68f : 0.60f);
     const float pointerThickness = isHero ? 3.8f : (isCompact ? 2.2f : 2.7f);
@@ -172,7 +208,7 @@ void MetalLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
                                  pointerThickness, pointerLength, 1.2f);
     pointer.applyTransform (juce::AffineTransform::rotation (angle).translated (centreX, centreY));
 
-    g.setColour (juce::Colour (0xfff5f5f8));
+    g.setColour (pointerColour);
     g.fillPath (pointer);
 }
 
@@ -188,22 +224,20 @@ void MetalLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
         const float left  = static_cast<float> (x) + 3.0f;
         const float right = static_cast<float> (x + width) - 3.0f;
         const float pos   = juce::jlimit (left, right, sliderPos);
-        const float trkH  = 5.0f;
+        const float trkH  = 5.5f;
         const auto accent = slider.findColour (juce::Slider::trackColourId);
 
-        // Sleek pill track
         g.setColour (juce::Colour (0xff262834));
-        g.fillRoundedRectangle (left, midY - trkH * 0.5f, right - left, trkH, 2.5f);
+        g.fillRoundedRectangle (left, midY - trkH * 0.5f, right - left, trkH, 2.75f);
 
         if (pos > left)
         {
             g.setColour (accent);
-            g.fillRoundedRectangle (left, midY - trkH * 0.5f, pos - left, trkH, 2.5f);
+            g.fillRoundedRectangle (left, midY - trkH * 0.5f, pos - left, trkH, 2.75f);
         }
 
-        // Crisp vertical fader handle
         g.setColour (juce::Colour (0xfff2f3f7));
-        g.fillRoundedRectangle (pos - 2.2f, midY - 6.0f, 4.4f, 12.0f, 2.0f);
+        g.fillRoundedRectangle (pos - 2.4f, midY - 6.5f, 4.8f, 13.0f, 2.0f);
         return;
     }
 
@@ -416,7 +450,6 @@ void ProSpectrumAnalyzer::paint (juce::Graphics& g)
             return bottom - juce::jlimit (0.0f, 1.0f, norm) * plotH;
         };
 
-        // Thin, crisp numeric axis font
         g.setFont (MetalLookAndFeel::makeNumberFont (10.5f));
         for (float db : { -72.0f, -60.0f, -48.0f, -36.0f, -24.0f, -12.0f, 0.0f })
         {
@@ -678,37 +711,41 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
     // Tall High-Detail Analyzer
     addAndMakeVisible (analyzer);
 
-    // Row 1 Main Knobs + Clean Horizontal Micro-Fader Sub-Options
-    configureKnob       (gateSlider,      gateLabel,      "GATE",    kCrimsonBright);
-    configureMicroFader (gateKneeSlider,  gateKneeLabel,  "KNEE",    kCrimsonBright);
-    configureMicroFader (gateAttSlider,   gateAttLabel,   "ATT",     kCrimsonBright);
-    configureMicroFader (gateRelSlider,   gateRelLabel,   "REL",     kCrimsonBright);
+    // Row 1: Gate, Comp, Tremolo, Clip — all using #b05353
+    configureKnob       (gateSlider,      gateLabel,      "GATE",    kDustyRed);
+    configureMicroFader (gateKneeSlider,  gateKneeLabel,  "KNEE",    kDustyRed);
+    configureMicroFader (gateAttSlider,   gateAttLabel,   "ATT",     kDustyRed);
+    configureMicroFader (gateRelSlider,   gateRelLabel,   "REL",     kDustyRed);
 
-    const auto compCol = juce::Colour (0xffd97706);
-    configureKnob       (compSlider,      compLabel,      "COMP",    compCol);
-    configureMicroFader (compRatioSlider, compRatioLabel, "RATIO",   compCol);
-    configureMicroFader (compAttSlider,   compAttLabel,   "ATT",     compCol);
-    configureMicroFader (compRelSlider,   compRelLabel,   "REL",     compCol);
+    configureKnob       (compSlider,      compLabel,      "COMP",    kDustyRed);
+    configureMicroFader (compRatioSlider, compRatioLabel, "RATIO",   kDustyRed);
+    configureMicroFader (compAttSlider,   compAttLabel,   "ATT",     kDustyRed);
+    configureMicroFader (compRelSlider,   compRelLabel,   "REL",     kDustyRed);
 
-    const auto tremCol = juce::Colour (0xffa855f7);
-    configureKnob       (tremoloSlider,   tremoloLabel,   "TREMOLO", tremCol);
-    configureMicroFader (tremSpeedSlider, tremSpeedLabel, "SPEED",   tremCol);
+    configureKnob       (tremoloSlider,   tremoloLabel,   "TREMOLO", kDustyRed);
+    configureMicroFader (tremSpeedSlider, tremSpeedLabel, "SPEED",   kDustyRed);
 
-    const auto clipCol = juce::Colour (0xffb91c48);
-    configureKnob       (clipperSlider,   clipperLabel,   "CLIP",    clipCol);
-    configureMicroFader (clipSoftSlider,  clipSoftLabel,  "SOFT",    clipCol);
-    configureMicroFader (clipWarmSlider,  clipWarmLabel,  "WARM",    clipCol);
+    for (auto* btn : { &tremModeBtn, &panModeBtn })
+    {
+        btn->setClickingTogglesState (false);
+        btn->setColour (juce::TextButton::buttonOnColourId, kDustyRed);
+        addAndMakeVisible (*btn);
+    }
 
-    // Standout Far-Right Hero DRIVE + 3-Way Character Buttons
-    configureKnob (driveSlider, driveLabel, "DRIVE", kCrimsonBright, false, true);
+    configureKnob       (clipperSlider,   clipperLabel,   "CLIP",    kDustyRed);
+    configureMicroFader (clipSoftSlider,  clipSoftLabel,  "SOFT",    kDustyRed);
+    configureMicroFader (clipWarmSlider,  clipWarmLabel,  "WARM",    kDustyRed);
 
-    for (auto* btn : { &driveSoftBtn, &driveCrunchBtn, &driveHarshBtn })
+    // Standout Far-Right Hero DRIVE (#99082c) + 3-Way Character Buttons (SOFT / CRUNCH / DESTROY)
+    configureKnob (driveSlider, driveLabel, "DRIVE", kCrimsonBright, false, true, false);
+
+    for (auto* btn : { &driveSoftBtn, &driveCrunchBtn, &driveDestroyBtn })
     {
         btn->setClickingTogglesState (false);
         addAndMakeVisible (*btn);
     }
 
-    // Row 2: Dynamic 3 / 4 / 5 / 7 / 9-Band Tone Stack
+    // Row 2: Dynamic 3 / 4 / 5 / 7 / 9-Band Tone Stack (all #b05353)
     addAndMakeVisible (eqModeComboBox);
     eqModeComboBox.addItem ("3-BAND", 1);
     eqModeComboBox.addItem ("4-BAND", 2);
@@ -718,18 +755,24 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
 
     for (int i = 0; i < 9; ++i)
         configureKnob (eqSliders[static_cast<size_t> (i)], eqLabels[static_cast<size_t> (i)],
-                       "EQ", kCrimsonBright, true);
+                       "EQ", kDustyRed, true, false, false);
 
-    // Row 3: Tone Mutations
-    configureKnob (darkSlider,     darkLabel,     "DARK",     juce::Colour (0xff8b5cf6));
-    configureKnob (noisySlider,    noisyLabel,    "NOISY",    juce::Colour (0xfff59e0b));
-    configureKnob (sludgeSlider,   sludgeLabel,   "SLUDGE",   juce::Colour (0xff84cc16));
-    configureKnob (harshSlider,    harshLabel,    "HARSH",    kCrimsonBright);
-    configureKnob (coldSlider,     coldLabel,     "COLD",     juce::Colour (0xff38bdf8));
-    configureKnob (resonateSlider, resonateLabel, "RESONATE", juce::Colour (0xff2dd4bf));
-    configureKnob (overlordSlider, overlordLabel, "OVERLORD", juce::Colour (0xfffacc15));
+    // Row 3: Tone Mutations (custom hex colors + dynamic color fade as turned up)
+    configureKnob (darkSlider,     darkLabel,     "DARK",     juce::Colour (0xff2f3652), false, false, true);
+    configureKnob (noisySlider,    noisyLabel,    "NOISY",    juce::Colour (0xffd4d4cb), false, false, true);
+    configureKnob (sludgeSlider,   sludgeLabel,   "SLUDGE",   juce::Colour (0xff233622), false, false, true);
+    configureKnob (harshSlider,    harshLabel,    "HARSH",    juce::Colour (0xffdec36d), false, false, true);
+    configureKnob (coldSlider,     coldLabel,     "COLD",     juce::Colour (0xff91dbdb), false, false, true);
+    configureKnob (resonateSlider, resonateLabel, "RESONATE", juce::Colour (0xff47d183), false, false, true);
+    configureKnob (overlordSlider, overlordLabel, "OVERLORD", juce::Colour (0xff3e0080), false, false, true);
 
-    // Bottom-Right I/O + Overall Master Volume
+    // Bottom Footer: STEREO / MONO Toggle + I/O + Overall Master Volume
+    for (auto* btn : { &stereoBtn, &monoBtn })
+    {
+        btn->setClickingTogglesState (false);
+        addAndMakeVisible (*btn);
+    }
+
     configureMiniIOKnob (inputGainSlider,  inputGainLabel,  "IN",  juce::Colour (0xff38bdf8), true);
     configureMiniIOKnob (outputGainSlider, outputGainLabel, "OUT", kCrimsonBright,            true);
     configureMiniIOKnob (masterVolSlider,  masterVolLabel,  "VOL", juce::Colour (0xfff4f5f8), false);
@@ -739,6 +782,17 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
     inputGainAtt   = std::make_unique<SliderAttachment> (apvts, "inputGain",    inputGainSlider);
     outputGainAtt  = std::make_unique<SliderAttachment> (apvts, "output",       outputGainSlider);
     masterVolAtt   = std::make_unique<SliderAttachment> (apvts, "masterVol",    masterVolSlider);
+
+    if (auto* monoParam = apvts.getParameter ("monoMode"))
+    {
+        monoModeAtt = std::make_unique<juce::ParameterAttachment> (
+            *monoParam,
+            [this] (float newVal) { updateStereoMonoButtons (newVal > 0.5f); });
+        monoModeAtt->sendInitialUpdate();
+
+        stereoBtn.onClick = [this] { if (monoModeAtt) monoModeAtt->setValueAsCompleteGesture (0.0f); };
+        monoBtn.onClick   = [this] { if (monoModeAtt) monoModeAtt->setValueAsCompleteGesture (1.0f); };
+    }
 
     gateAtt        = std::make_unique<SliderAttachment> (apvts, "gate",         gateSlider);
     gateKneeAtt    = std::make_unique<SliderAttachment> (apvts, "gateKnee",     gateKneeSlider);
@@ -753,6 +807,17 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
     tremoloAtt     = std::make_unique<SliderAttachment> (apvts, "tremolo",      tremoloSlider);
     tremSpeedAtt   = std::make_unique<SliderAttachment> (apvts, "tremSpeed",    tremSpeedSlider);
 
+    if (auto* panParam = apvts.getParameter ("tremPan"))
+    {
+        tremPanAtt = std::make_unique<juce::ParameterAttachment> (
+            *panParam,
+            [this] (float newVal) { updateTremPanButtons (newVal > 0.5f); });
+        tremPanAtt->sendInitialUpdate();
+
+        tremModeBtn.onClick = [this] { if (tremPanAtt) tremPanAtt->setValueAsCompleteGesture (0.0f); };
+        panModeBtn.onClick  = [this] { if (tremPanAtt) tremPanAtt->setValueAsCompleteGesture (1.0f); };
+    }
+
     clipperAtt     = std::make_unique<SliderAttachment> (apvts, "clipper",      clipperSlider);
     clipSoftAtt    = std::make_unique<SliderAttachment> (apvts, "clipSoftness", clipSoftSlider);
     clipWarmAtt    = std::make_unique<SliderAttachment> (apvts, "clipWarmth",   clipWarmSlider);
@@ -766,9 +831,9 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
             [this] (float newVal) { updateDriveModeButtons (static_cast<int> (std::round (newVal))); });
         driveModeAtt->sendInitialUpdate();
 
-        driveSoftBtn.onClick   = [this] { if (driveModeAtt) driveModeAtt->setValueAsCompleteGesture (0.0f); };
-        driveCrunchBtn.onClick = [this] { if (driveModeAtt) driveModeAtt->setValueAsCompleteGesture (1.0f); };
-        driveHarshBtn.onClick  = [this] { if (driveModeAtt) driveModeAtt->setValueAsCompleteGesture (2.0f); };
+        driveSoftBtn.onClick    = [this] { if (driveModeAtt) driveModeAtt->setValueAsCompleteGesture (0.0f); };
+        driveCrunchBtn.onClick  = [this] { if (driveModeAtt) driveModeAtt->setValueAsCompleteGesture (1.0f); };
+        driveDestroyBtn.onClick = [this] { if (driveModeAtt) driveModeAtt->setValueAsCompleteGesture (2.0f); };
     }
 
     ampModelAtt = std::make_unique<ComboBoxAttachment> (apvts, "ampModel", ampComboBox);
@@ -911,11 +976,11 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
         };
 
         startTimerHz (15);
-        setSize (960, 864);
+        setSize (1100, 932);
     }
     else
     {
-        setSize (960, 820);
+        setSize (1100, 888);
     }
 }
 
@@ -957,9 +1022,21 @@ void FSDistortion1AudioProcessorEditor::selectPresetByIndex (int index)
 
 void FSDistortion1AudioProcessorEditor::updateDriveModeButtons (int mode)
 {
-    driveSoftBtn.setToggleState   (mode == 0, juce::dontSendNotification);
-    driveCrunchBtn.setToggleState (mode == 1, juce::dontSendNotification);
-    driveHarshBtn.setToggleState  (mode == 2, juce::dontSendNotification);
+    driveSoftBtn.setToggleState    (mode == 0, juce::dontSendNotification);
+    driveCrunchBtn.setToggleState  (mode == 1, juce::dontSendNotification);
+    driveDestroyBtn.setToggleState (mode == 2, juce::dontSendNotification);
+}
+
+void FSDistortion1AudioProcessorEditor::updateTremPanButtons (bool isPan)
+{
+    tremModeBtn.setToggleState (! isPan, juce::dontSendNotification);
+    panModeBtn.setToggleState  (isPan,   juce::dontSendNotification);
+}
+
+void FSDistortion1AudioProcessorEditor::updateStereoMonoButtons (bool isMono)
+{
+    stereoBtn.setToggleState (! isMono, juce::dontSendNotification);
+    monoBtn.setToggleState   (isMono,   juce::dontSendNotification);
 }
 
 void FSDistortion1AudioProcessorEditor::updateEqBandLayout (int eqMode)
@@ -984,18 +1061,19 @@ void FSDistortion1AudioProcessorEditor::updateEqBandLayout (int eqMode)
 void FSDistortion1AudioProcessorEditor::configureKnob (juce::Slider& slider, juce::Label& label,
                                                        const juce::String& title,
                                                        juce::Colour accentColour,
-                                                       bool bipolar, bool heroDrive)
+                                                       bool bipolar, bool heroDrive, bool colorFade)
 {
     slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, heroDrive ? 78 : 66, heroDrive ? 20 : 18);
+    slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, heroDrive ? 80 : 68, heroDrive ? 20 : 18);
     slider.setColour (juce::Slider::rotarySliderFillColourId, accentColour);
-    slider.getProperties().set ("bipolar", bipolar);
+    slider.getProperties().set ("bipolar",   bipolar);
     slider.getProperties().set ("heroDrive", heroDrive);
+    slider.getProperties().set ("colorFade", colorFade);
     addAndMakeVisible (slider);
 
     label.setText (title, juce::dontSendNotification);
     label.setJustificationType (juce::Justification::centred);
-    label.setFont (MetalLookAndFeel::makeTechFont (heroDrive ? 15.0f : 12.0f, true));
+    label.setFont (MetalLookAndFeel::makeTechFont (heroDrive ? 15.5f : 12.0f, true));
     label.setColour (juce::Label::textColourId, heroDrive ? kCrimsonBright : juce::Colour (0xffc8cad6));
     addAndMakeVisible (label);
 }
@@ -1005,7 +1083,7 @@ void FSDistortion1AudioProcessorEditor::configureMicroFader (juce::Slider& slide
                                                              juce::Colour accentColour)
 {
     slider.setSliderStyle (juce::Slider::LinearHorizontal);
-    slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 48, 18);
+    slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 50, 20);
     slider.setColour (juce::Slider::trackColourId, accentColour);
     slider.getProperties().set ("microFader", true);
     addAndMakeVisible (slider);
@@ -1026,7 +1104,7 @@ void FSDistortion1AudioProcessorEditor::configureMiniIOKnob (juce::Slider& slide
     slider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 54, 20);
     slider.setColour (juce::Slider::rotarySliderFillColourId, accentColour);
     slider.getProperties().set ("compactIO", true);
-    slider.getProperties().set ("bipolar", bipolar);
+    slider.getProperties().set ("bipolar",   bipolar);
     addAndMakeVisible (slider);
 
     label.setText (title, juce::dontSendNotification);
@@ -1044,12 +1122,12 @@ void FSDistortion1AudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (kCrimson);
     g.fillRect (0, 0, getWidth(), 4);
 
-    // Header Title (no subtitle)
+    // Header Title
     g.setColour (juce::Colour (0xfff4f5f8));
     g.setFont (MetalLookAndFeel::makeTechFont (22.0f, true));
-    g.drawText ("FS_DISTORTION_1", 22, 13, 230, 28, juce::Justification::centredLeft);
+    g.drawText ("FS_DISTORTION_1", 24, 13, 240, 28, juce::Justification::centredLeft);
 
-    // Row 1 Clean Modular Cards
+    // Row 1 Clean, Roomy Modular Cards
     auto drawCard = [&] (float x, float y, float w, float h, bool hero)
     {
         g.setColour (hero ? juce::Colour (0xff190d12) : juce::Colour (0xff16171e));
@@ -1058,39 +1136,39 @@ void FSDistortion1AudioProcessorEditor::paint (juce::Graphics& g)
         g.drawRoundedRectangle (x, y, w, h, 7.0f, hero ? 1.5f : 1.0f);
     };
 
-    const float cardY = 302.0f;
-    const float cardH = 190.0f;
-    drawCard (22.0f,  cardY, 170.0f, cardH, false); // GATE
-    drawCard (202.0f, cardY, 170.0f, cardH, false); // COMP
-    drawCard (382.0f, cardY, 156.0f, cardH, false); // TREMOLO
-    drawCard (548.0f, cardY, 156.0f, cardH, false); // CLIP
-    drawCard (714.0f, cardY, 224.0f, cardH, true);  // HERO DRIVE
+    const float cardY = 308.0f;
+    const float cardH = 208.0f;
+    drawCard (24.0f,  cardY, 204.0f, cardH, false); // GATE
+    drawCard (240.0f, cardY, 204.0f, cardH, false); // COMP
+    drawCard (456.0f, cardY, 188.0f, cardH, false); // TREMOLO
+    drawCard (656.0f, cardY, 188.0f, cardH, false); // CLIP
+    drawCard (856.0f, cardY, 220.0f, cardH, true);  // HERO DRIVE
 
-    // Subtle internal separator lines inside the 4 left cards between main knob and clean micro-faders
+    // Subtle internal separator lines inside the 4 left cards
     g.setColour (juce::Colour (0xff222430));
-    g.drawHorizontalLine (403, 32.0f,  182.0f);
-    g.drawHorizontalLine (403, 212.0f, 362.0f);
-    g.drawHorizontalLine (403, 392.0f, 528.0f);
-    g.drawHorizontalLine (403, 558.0f, 694.0f);
+    g.drawHorizontalLine (412, 34.0f,  218.0f);
+    g.drawHorizontalLine (412, 250.0f, 434.0f);
+    g.drawHorizontalLine (412, 466.0f, 634.0f);
+    g.drawHorizontalLine (412, 666.0f, 834.0f);
 
     // Row Dividers & Section Headers
     g.setColour (juce::Colour (0xff242632));
-    g.drawHorizontalLine (502, 22.0f, static_cast<float> (getWidth() - 22));
-    g.drawHorizontalLine (632, 22.0f, static_cast<float> (getWidth() - 22));
+    g.drawHorizontalLine (528, 24.0f, static_cast<float> (getWidth() - 24));
+    g.drawHorizontalLine (672, 24.0f, static_cast<float> (getWidth() - 24));
 
     g.setColour (juce::Colour (0xff76798c));
     g.setFont (MetalLookAndFeel::makeTechFont (11.5f, true));
-    g.drawText ("TONE STACK",     22, 511, 100, 16, juce::Justification::centredLeft);
-    g.drawText ("TONE MUTATIONS", 22, 637, 200, 16, juce::Justification::centredLeft);
+    g.drawText ("TONE STACK",     24, 537, 100, 18, juce::Justification::centredLeft);
+    g.drawText ("TONE MUTATIONS", 24, 681, 200, 18, juce::Justification::centredLeft);
 
     // Standalone Timeline Bar Background
-    const int footerY = audioProcessor.isStandalone() ? 804 : 760;
+    const int footerY = audioProcessor.isStandalone() ? 874 : 830;
     if (audioProcessor.isStandalone())
     {
         g.setColour (juce::Colour (0xff14151c));
-        g.fillRect (0, 760, getWidth(), 44);
+        g.fillRect (0, 830, getWidth(), 44);
         g.setColour (juce::Colour (0xff282a36));
-        g.drawHorizontalLine (760, 0.0f, static_cast<float> (getWidth()));
+        g.drawHorizontalLine (830, 0.0f, static_cast<float> (getWidth()));
     }
 
     // Bottom I/O & Volume Footer Bar
@@ -1104,7 +1182,7 @@ void FSDistortion1AudioProcessorEditor::paint (juce::Graphics& g)
         g.setColour (juce::Colour (0xff6a6d7e));
         g.setFont (MetalLookAndFeel::makeTechFont (11.5f));
         g.drawText ("FS_DISTORTION_1  |  4x OVERSAMPLED  |  PRO SPECTRUM ANALYZER",
-                    22, footerY + 19, 460, 22, juce::Justification::centredLeft);
+                    24, footerY + 18, 460, 22, juce::Justification::centredLeft);
     }
 }
 
@@ -1113,15 +1191,15 @@ void FSDistortion1AudioProcessorEditor::resized()
     // Header: Preset Selector + 5-Model Amp Selector
     const int headerY = 14;
     const int headerH = 26;
-    prevPresetButton.setBounds (266, headerY, 28, headerH);
-    presetComboBox.setBounds   (298, headerY, 284, headerH);
-    nextPresetButton.setBounds (586, headerY, 28, headerH);
+    prevPresetButton.setBounds (304, headerY, 28, headerH);
+    presetComboBox.setBounds   (336, headerY, 310, headerH);
+    nextPresetButton.setBounds (650, headerY, 28, headerH);
 
-    ampLabel.setBounds    (getWidth() - 252, headerY, 36,  headerH);
-    ampComboBox.setBounds (getWidth() - 212, headerY, 190, headerH);
+    ampLabel.setBounds    (getWidth() - 266, headerY, 36,  headerH);
+    ampComboBox.setBounds (getWidth() - 226, headerY, 202, headerH);
 
     // Tall High-Detail Pro-Q 3 Analyzer
-    analyzer.setBounds (22, 52, getWidth() - 44, 240);
+    analyzer.setBounds (24, 52, getWidth() - 48, 244);
 
     auto placeKnob = [] (juce::Slider& s, juce::Label& l, int x, int y, int w, int h, int labelH = 15)
     {
@@ -1129,47 +1207,49 @@ void FSDistortion1AudioProcessorEditor::resized()
         s.setBounds (x, y + labelH, w, h - labelH);
     };
 
-    auto placeMicroFader = [] (juce::Slider& s, juce::Label& l, int x, int y, int totalW, int labelW = 36)
+    auto placeMicroFader = [] (juce::Slider& s, juce::Label& l, int x, int y, int totalW, int labelW = 40, int h = 24)
     {
-        l.setBounds (x, y, labelW, 22);
-        s.setBounds (x + labelW, y, totalW - labelW, 22);
+        l.setBounds (x, y, labelW, h);
+        s.setBounds (x + labelW, y, totalW - labelW, h);
     };
 
-    // Row 1 Card 1: GATE + Clean Horizontal Micro-Faders (KNEE, ATT, REL)
-    placeKnob       (gateSlider,     gateLabel,     32, 308, 150, 90);
-    placeMicroFader (gateKneeSlider, gateKneeLabel, 30, 412, 154, 38);
-    placeMicroFader (gateAttSlider,  gateAttLabel,  30, 437, 154, 38);
-    placeMicroFader (gateRelSlider,  gateRelLabel,  30, 462, 154, 38);
+    // Row 1 Card 1: GATE + Wide Horizontal Micro-Faders (KNEE, ATT, REL)
+    placeKnob       (gateSlider,     gateLabel,     46, 314, 160, 92);
+    placeMicroFader (gateKneeSlider, gateKneeLabel, 34, 421, 184, 40, 24);
+    placeMicroFader (gateAttSlider,  gateAttLabel,  34, 450, 184, 40, 24);
+    placeMicroFader (gateRelSlider,  gateRelLabel,  34, 479, 184, 40, 24);
 
-    // Row 1 Card 2: COMP + Clean Horizontal Micro-Faders (RATIO, ATT, REL)
-    placeKnob       (compSlider,      compLabel,      212, 308, 150, 90);
-    placeMicroFader (compRatioSlider, compRatioLabel, 210, 412, 154, 40);
-    placeMicroFader (compAttSlider,   compAttLabel,   210, 437, 154, 40);
-    placeMicroFader (compRelSlider,   compRelLabel,   210, 462, 154, 40);
+    // Row 1 Card 2: COMP + Wide Horizontal Micro-Faders (RATIO, ATT, REL)
+    placeKnob       (compSlider,      compLabel,      262, 314, 160, 92);
+    placeMicroFader (compRatioSlider, compRatioLabel, 250, 421, 184, 44, 24);
+    placeMicroFader (compAttSlider,   compAttLabel,   250, 450, 184, 44, 24);
+    placeMicroFader (compRelSlider,   compRelLabel,   250, 479, 184, 44, 24);
 
-    // Row 1 Card 3: TREMOLO + Clean Horizontal Micro-Fader (SPEED only)
-    placeKnob       (tremoloSlider,   tremoloLabel,   390, 308, 140, 90);
-    placeMicroFader (tremSpeedSlider, tremSpeedLabel, 390, 435, 140, 40);
+    // Row 1 Card 3: TREMOLO + Wide SPEED Fader + TREM / PAN Toggle
+    placeKnob       (tremoloSlider,   tremoloLabel,   476, 314, 148, 92);
+    placeMicroFader (tremSpeedSlider, tremSpeedLabel, 466, 428, 168, 42, 26);
+    tremModeBtn.setBounds (472, 468, 74, 26);
+    panModeBtn.setBounds  (554, 468, 74, 26);
 
-    // Row 1 Card 4: CLIP + Clean Horizontal Micro-Faders (SOFT, WARM)
-    placeKnob       (clipperSlider,  clipperLabel,  556, 308, 140, 90);
-    placeMicroFader (clipSoftSlider, clipSoftLabel, 556, 421, 140, 38);
-    placeMicroFader (clipWarmSlider, clipWarmLabel, 556, 451, 140, 38);
+    // Row 1 Card 4: CLIP + Wide SOFT & WARM Faders
+    placeKnob       (clipperSlider,  clipperLabel,  676, 314, 148, 92);
+    placeMicroFader (clipSoftSlider, clipSoftLabel, 666, 430, 168, 40, 26);
+    placeMicroFader (clipWarmSlider, clipWarmLabel, 666, 466, 168, 40, 26);
 
     // Row 1 Card 5: Standout Far-Right Hero DRIVE + 3-Way Character Buttons
-    placeKnob (driveSlider, driveLabel, 730, 308, 192, 136, 18);
-    const int modeBtnY = 456;
-    const int modeBtnH = 24;
-    driveSoftBtn.setBounds   (726, modeBtnY, 64, modeBtnH);
-    driveCrunchBtn.setBounds (794, modeBtnY, 64, modeBtnH);
-    driveHarshBtn.setBounds  (862, modeBtnY, 64, modeBtnH);
+    placeKnob (driveSlider, driveLabel, 870, 314, 192, 146, 18);
+    const int modeBtnY = 474;
+    const int modeBtnH = 28;
+    driveSoftBtn.setBounds    (868,  modeBtnY, 62, modeBtnH);
+    driveCrunchBtn.setBounds  (935,  modeBtnY, 62, modeBtnH);
+    driveDestroyBtn.setBounds (1002, modeBtnY, 62, modeBtnH);
 
     // Row 2: Tone Stack Mode Selector + Dynamic 3 / 4 / 5 / 7 / 9 EQ Dials
-    eqModeComboBox.setBounds (124, 508, 96, 22);
+    eqModeComboBox.setBounds (128, 535, 100, 22);
 
     const int numBands = FSDistortion1AudioProcessor::getNumBandsForEqMode (activeEqMode);
-    const int eqAreaW  = getWidth() - 44;
-    const int slotW    = juce::jmin (165, eqAreaW / juce::jmax (1, numBands));
+    const int eqAreaW  = getWidth() - 48;
+    const int slotW    = juce::jmin (176, eqAreaW / juce::jmax (1, numBands));
     const int totalEqW = slotW * numBands;
     const int eqStartX = (getWidth() - totalEqW) / 2;
 
@@ -1177,42 +1257,45 @@ void FSDistortion1AudioProcessorEditor::resized()
     {
         auto& s = eqSliders[static_cast<size_t> (i)];
         auto& l = eqLabels[static_cast<size_t> (i)];
-        s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, numBands >= 9 ? 58 : 64, 18);
-        placeKnob (s, l, eqStartX + i * slotW, 534, slotW, 92);
+        s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, numBands >= 9 ? 60 : 66, 18);
+        placeKnob (s, l, eqStartX + i * slotW, 564, slotW, 96);
     }
 
-    // Row 3: Tone Mutations (7 Knobs)
-    const int row3Y = 654;
-    const int mutW  = 128;
+    // Row 3: Tone Mutations (7 Color-Fading Knobs with extra breathing room)
+    const int row3Y = 708;
+    const int mutW  = 148;
     const int mutX  = (getWidth() - mutW * 7) / 2;
-    placeKnob (darkSlider,     darkLabel,     mutX,            row3Y, mutW, 100);
-    placeKnob (noisySlider,    noisyLabel,    mutX + mutW,     row3Y, mutW, 100);
-    placeKnob (sludgeSlider,   sludgeLabel,   mutX + mutW * 2, row3Y, mutW, 100);
-    placeKnob (harshSlider,    harshLabel,    mutX + mutW * 3, row3Y, mutW, 100);
-    placeKnob (coldSlider,     coldLabel,     mutX + mutW * 4, row3Y, mutW, 100);
-    placeKnob (resonateSlider, resonateLabel, mutX + mutW * 5, row3Y, mutW, 100);
-    placeKnob (overlordSlider, overlordLabel, mutX + mutW * 6, row3Y, mutW, 100);
+    placeKnob (darkSlider,     darkLabel,     mutX,            row3Y, mutW, 110);
+    placeKnob (noisySlider,    noisyLabel,    mutX + mutW,     row3Y, mutW, 110);
+    placeKnob (sludgeSlider,   sludgeLabel,   mutX + mutW * 2, row3Y, mutW, 110);
+    placeKnob (harshSlider,    harshLabel,    mutX + mutW * 3, row3Y, mutW, 110);
+    placeKnob (coldSlider,     coldLabel,     mutX + mutW * 4, row3Y, mutW, 110);
+    placeKnob (resonateSlider, resonateLabel, mutX + mutW * 5, row3Y, mutW, 110);
+    placeKnob (overlordSlider, overlordLabel, mutX + mutW * 6, row3Y, mutW, 110);
 
-    const int footerY = audioProcessor.isStandalone() ? 804 : 760;
+    const int footerY = audioProcessor.isStandalone() ? 874 : 830;
 
     // Standalone Interactive Timeline Scrub Bar
     if (audioProcessor.isStandalone())
     {
-        loadAudioButton.setBounds  (22,  769, 76,  26);
-        playAudioButton.setBounds  (104, 769, 64,  26);
-        timelineSlider.setBounds   (178, 769, 636, 26);
-        timeReadoutLabel.setBounds (820, 769, 118, 26);
+        loadAudioButton.setBounds  (24,  839, 78,  26);
+        playAudioButton.setBounds  (108, 839, 66,  26);
+        timelineSlider.setBounds   (184, 839, 766, 26);
+        timeReadoutLabel.setBounds (958, 839, 118, 26);
 
-        audioFileLabel.setBounds   (22, footerY + 18, 490, 24);
+        audioFileLabel.setBounds   (24, footerY + 17, 465, 24);
     }
 
-    // Bottom-Right: IN, OUT, and Overall VOL Knobs
-    inputGainLabel.setBounds   (getWidth() - 442, footerY + 20, 26,  20);
-    inputGainSlider.setBounds  (getWidth() - 414, footerY + 11, 108, 38);
+    // Bottom Footer: STEREO / MONO Toggle + IN, OUT, and Overall VOL Knobs
+    stereoBtn.setBounds (getWidth() - 586, footerY + 17, 60, 24);
+    monoBtn.setBounds   (getWidth() - 522, footerY + 17, 54, 24);
 
-    outputGainLabel.setBounds  (getWidth() - 300, footerY + 20, 32,  20);
-    outputGainSlider.setBounds (getWidth() - 266, footerY + 11, 108, 38);
+    inputGainLabel.setBounds   (getWidth() - 450, footerY + 19, 26,  20);
+    inputGainSlider.setBounds  (getWidth() - 422, footerY + 10, 108, 38);
 
-    masterVolLabel.setBounds   (getWidth() - 152, footerY + 20, 32,  20);
-    masterVolSlider.setBounds  (getWidth() - 118, footerY + 11, 102, 38);
+    outputGainLabel.setBounds  (getWidth() - 308, footerY + 19, 32,  20);
+    outputGainSlider.setBounds (getWidth() - 274, footerY + 10, 108, 38);
+
+    masterVolLabel.setBounds   (getWidth() - 160, footerY + 19, 32,  20);
+    masterVolSlider.setBounds  (getWidth() - 126, footerY + 10, 102, 38);
 }

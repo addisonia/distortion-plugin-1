@@ -99,34 +99,35 @@ const char* FSDistortion1AudioProcessor::getEqBandLabel (int eqMode, int bandInd
 
 std::vector<FactoryPreset> FSDistortion1AudioProcessor::buildFactoryPresets()
 {
-    // name, in, out, vol,
+    // Note: IN, OUT, VOL, and STEREO/MONO are intentionally preserved when switching presets.
+    // name,
     // gate, gKnee, gAtt, gRel,
     // comp, cRat, cAtt, cRel,
-    // trem, tSpd,
+    // trem, tSpd, tPan,
     // clip, cSoft, cWarm,
-    // drive, dMode(0=SOFT,1=CRUNCH,2=HARSH),
+    // drive, dMode(0=SOFT,1=CRUNCH,2=DESTROY),
     // ampModel(0=OFF,1=IRON4x12,2=RECTO,3=PLEXI,4=DOOM2x15,5=FROST),
     // eqMode(0=3B,1=4B,2=5B,3=7B,4=9B), { eq1..eq9 },
     // dark, noisy, sludge, harsh, cold, resonate, overlord
     return {
-        { "Default (Acoustic Metal)",  0.0f, -4.0f, 0.0f,  -52.0f,  6.0f, 2.0f,  80.0f,  15.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f,   0.0f, 25.0f, 20.0f,  78.0f, 1,  1, 1, {  2.5f, -2.5f,  1.5f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
-        { "Blank Template (Init)",     0.0f,  0.0f, 0.0f,  -80.0f,  6.0f, 2.0f,  80.0f,   0.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f,   0.0f, 25.0f,  0.0f,   0.0f, 1,  0, 1, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
-        { "Overlord Guitar Orchestra", 2.0f, -5.5f, 0.0f,  -48.0f,  8.0f, 2.0f, 110.0f,  35.0f, 5.0f, 10.0f, 100.0f,   0.0f,  5.0f,  22.0f, 45.0f, 35.0f,  82.0f, 1,  2, 2, {  3.0f, -2.0f, -4.5f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f },  10.0f,  0.0f,  0.0f, 12.0f, 10.0f, 25.0f, 82.0f },
-        { "Symphony of Doom",          2.5f, -6.0f, 0.0f,  -54.0f, 10.0f, 4.0f, 160.0f,  45.0f, 6.0f, 12.0f, 140.0f,   0.0f,  3.0f,  30.0f, 60.0f, 55.0f,  86.0f, 1,  4, 1, {  2.5f,  1.5f, -1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  38.0f, 10.0f, 45.0f,  0.0f,  0.0f, 30.0f, 92.0f },
-        { "Resonant Arena Lead",       1.5f, -4.5f, 0.0f,  -50.0f,  8.0f, 3.0f, 120.0f,  40.0f, 4.5f,  8.0f, 110.0f,   0.0f,  6.0f,  18.0f, 50.0f, 40.0f,  74.0f, 0,  3, 1, {  1.0f, -1.5f,  3.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f, 15.0f, 78.0f, 20.0f },
-        { "Modern Djent Chug",         3.5f, -4.5f, 0.0f,  -38.0f,  2.0f, 0.8f,  40.0f,  50.0f, 8.0f,  3.0f,  60.0f,   0.0f,  8.0f,  42.0f, 15.0f, 15.0f,  84.0f, 1,  2, 2, {  3.5f, -3.5f, -5.0f,  4.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f, 20.0f,  0.0f, 15.0f,  0.0f },
-        { "Swedish Chainsaw HM-2",     4.0f, -5.5f, 0.0f,  -45.0f,  4.0f, 1.5f,  70.0f,  30.0f, 6.0f,  6.0f,  85.0f,   0.0f,  6.5f,  38.0f, 10.0f, 20.0f,  92.0f, 2,  1, 1, {  4.0f, -1.5f,  5.5f,  4.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 18.0f, 12.0f, 82.0f,  0.0f,  0.0f,  0.0f },
-        { "Cavernous Doom Sludge",     2.0f, -5.0f, 0.0f,  -56.0f, 12.0f, 5.0f, 180.0f,  40.0f, 5.0f, 15.0f, 160.0f,   0.0f,  3.5f,  28.0f, 65.0f, 70.0f,  88.0f, 1,  4, 0, {  4.0f,  1.5f, -2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  48.0f, 15.0f, 80.0f,  0.0f,  0.0f, 35.0f,  0.0f },
-        { "Frostbitten Black Metal",   3.0f, -5.0f, 0.0f,  -50.0f,  4.0f, 1.5f,  90.0f,  22.0f, 5.0f,  6.0f,  80.0f,   0.0f, 12.0f,  35.0f, 10.0f,  0.0f,  90.0f, 2,  5, 1, { -4.0f, -5.5f,  3.5f,  6.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 42.0f,  0.0f, 45.0f, 78.0f, 28.0f, 35.0f },
-        { "Killswitch Stutter",        2.5f, -4.5f, 0.0f,  -42.0f,  2.0f, 0.8f,  45.0f,  55.0f, 10.0f, 4.0f,  65.0f,  92.0f, 13.5f,  48.0f, 10.0f, 15.0f,  85.0f, 2,  2, 1, {  2.0f, -4.0f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 10.0f,  0.0f, 30.0f, 30.0f, 35.0f, 45.0f },
-        { "Haunted Pulse Tremolo",     1.0f, -4.5f, 0.0f,  -58.0f, 10.0f, 3.0f, 140.0f,  35.0f, 4.0f, 12.0f, 120.0f,  72.0f,  3.2f,  15.0f, 70.0f, 60.0f,  64.0f, 0,  3, 0, {  1.5f, -1.0f,  2.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  28.0f, 12.0f,  0.0f,  0.0f, 40.0f, 40.0f, 68.0f },
-        { "Warm Tube Acoustic Grit",   1.5f, -3.0f, 0.0f,  -62.0f, 12.0f, 4.0f, 150.0f,  42.0f, 3.0f, 18.0f, 130.0f,   0.0f,  4.0f,  35.0f, 85.0f, 85.0f,  48.0f, 0,  3, 0, {  2.0f,  1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f, 10.0f,  0.0f,  0.0f, 22.0f,  0.0f },
-        { "Razor Diode Shred",         4.0f, -5.0f, 0.0f,  -44.0f,  3.0f, 1.0f,  55.0f,  38.0f, 7.0f,  5.0f,  75.0f,   0.0f,  8.0f,  58.0f,  5.0f, 10.0f,  94.0f, 2,  1, 3, {  1.5f, -1.0f, -3.5f,  2.0f,  5.0f,  4.0f,  2.0f,  0.0f,  0.0f },   0.0f,  8.0f,  0.0f, 55.0f, 15.0f, 20.0f,  0.0f },
-        { "Lo-Fi Broken Amp",          1.0f, -4.0f, 0.0f,  -62.0f, 10.0f, 5.0f, 140.0f,  60.0f, 8.0f, 10.0f, 110.0f,  24.0f,  4.8f,  55.0f, 45.0f, 75.0f,  72.0f, 0,  5, 1, { -2.5f,  4.0f,  2.0f, -3.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  30.0f, 75.0f, 45.0f, 20.0f,  0.0f,  0.0f,  0.0f },
-        { "Blackgaze Shoegaze Wall",   1.5f, -5.5f, 0.0f,  -60.0f, 12.0f, 5.0f, 180.0f,  48.0f, 4.5f, 12.0f, 130.0f,  20.0f,  2.4f,  25.0f, 65.0f, 45.0f,  76.0f, 1,  2, 2, {  2.0f, -1.5f, -2.5f,  2.5f,  5.0f,  0.0f,  0.0f,  0.0f,  0.0f },  15.0f, 20.0f, 18.0f, 15.0f, 48.0f, 55.0f, 95.0f },
-        { "Sub-Bass Baritone Wall",    3.0f, -5.5f, 0.0f,  -46.0f,  6.0f, 2.0f,  90.0f,  52.0f, 6.5f,  6.0f,  95.0f,   0.0f,  6.0f,  45.0f, 35.0f, 50.0f,  86.0f, 1,  4, 4, {  3.5f,  2.0f, -3.0f, -4.0f,  1.0f,  3.5f,  2.5f,  1.0f,  0.0f },  45.0f,  0.0f, 32.0f, 18.0f,  0.0f, 35.0f, 65.0f },
-        { "Cybernetic Ice Machine",    2.5f, -5.0f, 0.0f,  -42.0f,  3.0f, 1.0f,  50.0f,  45.0f, 9.0f,  4.0f,  60.0f,  65.0f, 16.0f,  62.0f,  0.0f,  0.0f,  88.0f, 2,  5, 1, { -2.0f, -6.0f,  4.0f,  6.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 25.0f,  0.0f, 50.0f, 92.0f, 40.0f, 55.0f },
-        { "Acoustic Fuzz Monster",     4.0f, -6.0f, 0.0f,  -50.0f,  8.0f, 3.0f, 110.0f,  35.0f, 5.5f,  8.0f, 100.0f,   0.0f,  6.0f,  65.0f, 55.0f, 70.0f,  96.0f, 2,  4, 1, {  3.0f,  1.0f, -1.5f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  35.0f, 22.0f, 62.0f, 30.0f,  0.0f, 30.0f, 52.0f }
+        { "Default (Acoustic Metal)",  -52.0f,  6.0f, 2.0f,  80.0f,  15.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f, 20.0f,  78.0f, 1,  1, 1, {  2.5f, -2.5f,  1.5f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
+        { "Blank Template (Init)",     -80.0f,  6.0f, 2.0f,  80.0f,   0.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f,  0.0f,   0.0f, 1,  0, 1, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
+        { "Overlord Guitar Orchestra", -48.0f,  8.0f, 2.0f, 110.0f,  35.0f, 5.0f, 10.0f, 100.0f,   0.0f,  5.0f, false,  22.0f, 45.0f, 35.0f,  82.0f, 1,  2, 2, {  3.0f, -2.0f, -4.5f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f },  10.0f,  0.0f,  0.0f, 12.0f, 10.0f, 25.0f, 82.0f },
+        { "Symphony of Doom",          -54.0f, 10.0f, 4.0f, 160.0f,  45.0f, 6.0f, 12.0f, 140.0f,   0.0f,  3.0f, false,  30.0f, 60.0f, 55.0f,  86.0f, 1,  4, 1, {  2.5f,  1.5f, -1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  38.0f, 10.0f, 45.0f,  0.0f,  0.0f, 30.0f, 92.0f },
+        { "Resonant Arena Lead",       -50.0f,  8.0f, 3.0f, 120.0f,  40.0f, 4.5f,  8.0f, 110.0f,   0.0f,  6.0f, false,  18.0f, 50.0f, 40.0f,  74.0f, 0,  3, 1, {  1.0f, -1.5f,  3.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f, 15.0f, 78.0f, 20.0f },
+        { "Modern Djent Chug",         -38.0f,  2.0f, 0.8f,  40.0f,  50.0f, 8.0f,  3.0f,  60.0f,   0.0f,  8.0f, false,  42.0f, 15.0f, 15.0f,  84.0f, 1,  2, 2, {  3.5f, -3.5f, -5.0f,  4.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f, 20.0f,  0.0f, 15.0f,  0.0f },
+        { "Swedish Chainsaw HM-2",     -45.0f,  4.0f, 1.5f,  70.0f,  30.0f, 6.0f,  6.0f,  85.0f,   0.0f,  6.5f, false,  38.0f, 10.0f, 20.0f,  90.0f, 2,  1, 1, {  4.0f, -1.5f,  5.5f,  4.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 18.0f, 12.0f, 82.0f,  0.0f,  0.0f,  0.0f },
+        { "Cavernous Doom Sludge",     -56.0f, 12.0f, 5.0f, 180.0f,  40.0f, 5.0f, 15.0f, 160.0f,   0.0f,  3.5f, false,  28.0f, 65.0f, 70.0f,  88.0f, 1,  4, 0, {  4.0f,  1.5f, -2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  48.0f, 15.0f, 80.0f,  0.0f,  0.0f, 35.0f,  0.0f },
+        { "Frostbitten Black Metal",   -50.0f,  4.0f, 1.5f,  90.0f,  22.0f, 5.0f,  6.0f,  80.0f,   0.0f, 12.0f, false,  35.0f, 10.0f,  0.0f,  86.0f, 2,  5, 1, { -4.0f, -5.5f,  3.5f,  6.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 42.0f,  0.0f, 45.0f, 78.0f, 28.0f, 35.0f },
+        { "Killswitch Stutter",        -42.0f,  2.0f, 0.8f,  45.0f,  55.0f, 10.0f, 4.0f,  65.0f,  92.0f, 13.5f, false,  48.0f, 10.0f, 15.0f,  85.0f, 2,  2, 1, {  2.0f, -4.0f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 10.0f,  0.0f, 30.0f, 30.0f, 35.0f, 45.0f },
+        { "Haunted Stereo Auto-Pan",   -58.0f, 10.0f, 3.0f, 140.0f,  35.0f, 4.0f, 12.0f, 120.0f,  82.0f,  2.8f, true,   15.0f, 70.0f, 60.0f,  64.0f, 0,  3, 0, {  1.5f, -1.0f,  2.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  28.0f, 12.0f,  0.0f,  0.0f, 40.0f, 40.0f, 68.0f },
+        { "Warm Tube Acoustic Grit",   -62.0f, 12.0f, 4.0f, 150.0f,  42.0f, 3.0f, 18.0f, 130.0f,   0.0f,  4.0f, false,  35.0f, 85.0f, 85.0f,  48.0f, 0,  3, 0, {  2.0f,  1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f, 10.0f,  0.0f,  0.0f, 22.0f,  0.0f },
+        { "Industrial Destroy Fuzz",   -44.0f,  3.0f, 1.0f,  55.0f,  38.0f, 7.0f,  5.0f,  75.0f,   0.0f,  8.0f, false,  58.0f,  5.0f, 10.0f,  92.0f, 2,  1, 3, {  1.5f, -1.0f, -3.5f,  2.0f,  5.0f,  4.0f,  2.0f,  0.0f,  0.0f },   0.0f,  8.0f,  0.0f, 55.0f, 15.0f, 20.0f,  0.0f },
+        { "Lo-Fi Broken Amp",          -62.0f, 10.0f, 5.0f, 140.0f,  60.0f, 8.0f, 10.0f, 110.0f,  24.0f,  4.8f, false,  55.0f, 45.0f, 75.0f,  72.0f, 0,  5, 1, { -2.5f,  4.0f,  2.0f, -3.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  30.0f, 75.0f, 45.0f, 20.0f,  0.0f,  0.0f,  0.0f },
+        { "Blackgaze Shoegaze Wall",   -60.0f, 12.0f, 5.0f, 180.0f,  48.0f, 4.5f, 12.0f, 130.0f,  36.0f,  1.8f, true,   25.0f, 65.0f, 45.0f,  76.0f, 1,  2, 2, {  2.0f, -1.5f, -2.5f,  2.5f,  5.0f,  0.0f,  0.0f,  0.0f,  0.0f },  15.0f, 20.0f, 18.0f, 15.0f, 48.0f, 55.0f, 95.0f },
+        { "Sub-Bass Baritone Wall",    -46.0f,  6.0f, 2.0f,  90.0f,  52.0f, 6.5f,  6.0f,  95.0f,   0.0f,  6.0f, false,  45.0f, 35.0f, 50.0f,  86.0f, 1,  4, 4, {  3.5f,  2.0f, -3.0f, -4.0f,  1.0f,  3.5f,  2.5f,  1.0f,  0.0f },  45.0f,  0.0f, 32.0f, 18.0f,  0.0f, 35.0f, 65.0f },
+        { "Cybernetic Ice Machine",    -42.0f,  3.0f, 1.0f,  50.0f,  45.0f, 9.0f,  4.0f,  60.0f,  70.0f, 14.0f, true,   62.0f,  0.0f,  0.0f,  88.0f, 2,  5, 1, { -2.0f, -6.0f,  4.0f,  6.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 25.0f,  0.0f, 50.0f, 92.0f, 40.0f, 55.0f },
+        { "Acoustic Fuzz Monster",     -50.0f,  8.0f, 3.0f, 110.0f,  35.0f, 5.5f,  8.0f, 100.0f,   0.0f,  6.0f, false,  65.0f, 55.0f, 70.0f,  96.0f, 2,  4, 1, {  3.0f,  1.0f, -1.5f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  35.0f, 22.0f, 62.0f, 30.0f,  0.0f, 30.0f, 52.0f }
     };
 }
 
@@ -134,7 +135,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor:
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
 
-    // Bottom-Right I/O + Overall Volume
+    // Bottom Footer: I/O, Master Volume & Stereo/Mono (preserved across presets)
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "inputGain", 1 }, "Input Gain",
         juce::NormalisableRange<float> (-24.0f, 24.0f, 0.1f), 0.0f,
@@ -149,6 +150,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor:
         juce::ParameterID { "masterVol", 1 }, "Volume",
         juce::NormalisableRange<float> (-60.0f, 6.0f, 0.1f, 1.6f), 0.0f,
         juce::AudioParameterFloatAttributes().withLabel ("dB")));
+
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "monoMode", 1 }, "Mono Output", false));
 
     // Gate + Suboptions
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
@@ -192,7 +196,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor:
         juce::NormalisableRange<float> (20.0f, 500.0f, 1.0f, 0.5f), 90.0f,
         juce::AudioParameterFloatAttributes().withLabel ("ms")));
 
-    // Tremolo + Speed (main knob controls depth/intensity)
+    // Tremolo + Speed + Trem/Pan Mode
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "tremolo", 1 }, "Tremolo",
         juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 0.0f,
@@ -202,6 +206,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor:
         juce::ParameterID { "tremSpeed", 1 }, "Tremolo Speed",
         juce::NormalisableRange<float> (0.5f, 20.0f, 0.1f, 0.6f), 6.5f,
         juce::AudioParameterFloatAttributes().withLabel ("Hz")));
+
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "tremPan", 1 }, "Tremolo Auto-Pan", false));
 
     // Clipper + Suboptions
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
@@ -219,7 +226,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor:
         juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 20.0f,
         juce::AudioParameterFloatAttributes().withLabel ("%")));
 
-    // Hero Drive + 3-Way Character Mode
+    // Hero Drive + 3-Way Character Mode (SOFT / CRUNCH / DESTROY)
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "drive", 1 }, "Drive",
         juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 78.0f,
@@ -227,7 +234,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor:
 
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "driveMode", 1 }, "Drive Character",
-        juce::StringArray { "SOFT", "CRUNCH", "HARSH" }, 1));
+        juce::StringArray { "SOFT", "CRUNCH", "DESTROY" }, 1));
 
     // 5 Amp / Cab Options + Direct Bypass
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
@@ -337,9 +344,7 @@ void FSDistortion1AudioProcessor::applyPreset (int index)
         }
     };
 
-    setParam ("inputGain",    p.inputGain);
-    setParam ("output",       p.output);
-    setParam ("masterVol",    p.masterVol);
+    // Intentionally leave "inputGain", "output", "masterVol", and "monoMode" untouched
     setParam ("gate",         p.gate);
     setParam ("gateKnee",     p.gateKnee);
     setParam ("gateAttack",   p.gateAttack);
@@ -350,6 +355,7 @@ void FSDistortion1AudioProcessor::applyPreset (int index)
     setParam ("compRelease",  p.compRelease);
     setParam ("tremolo",      p.tremolo);
     setParam ("tremSpeed",    p.tremSpeed);
+    setParam ("tremPan",      p.tremPan ? 1.0f : 0.0f);
     setParam ("clipper",      p.clipper);
     setParam ("clipSoftness", p.clipSoftness);
     setParam ("clipWarmth",   p.clipWarmth);
@@ -509,7 +515,7 @@ void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesP
     coldScoop.prepare (spec);
     coldIceShelf.prepare (spec);
 
-    // Tremolo
+    // Tremolo / Pan
     tremoloPhase = 0.0;
 
     // Shared clean-tracked multi-octave buffers
@@ -582,7 +588,6 @@ void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesP
     ampLPF1.prepare (spec);
     ampLPF2.prepare (spec);
 
-    // Reset filter cache
     lastAutoHPF  = -1.0f;
     lastEqMode   = -1;
     lastEqDb.fill (-999.0f);
@@ -628,9 +633,8 @@ void FSDistortion1AudioProcessor::updateFilters (int eqMode, const std::array<fl
         lastAutoHPF = autoHPF;
     }
 
-    // Dynamic 3 / 4 / 5 / 7 / 9-Band Tone Stack
-    const int mode      = juce::jlimit (0, 4, eqMode);
-    const int numBands  = getNumBandsForEqMode (mode);
+    const int mode         = juce::jlimit (0, 4, eqMode);
+    const int numBands     = getNumBandsForEqMode (mode);
     const bool modeChanged = (mode != lastEqMode);
 
     for (int i = 0; i < numBands; ++i)
@@ -654,12 +658,11 @@ void FSDistortion1AudioProcessor::updateFilters (int eqMode, const std::array<fl
     }
     lastEqMode = mode;
 
-    // 5 Distinct Metal Amp / Cab Voicings
     if (ampModel != lastAmpModel)
     {
         switch (ampModel)
         {
-            case 1: // IRON 4x12 STACK (Tight Modern V30)
+            case 1: // IRON 4x12 STACK
                 *ampHPF.state   = *juce::dsp::IIR::Coefficients<float>::makeHighPass (currentSampleRate, 85.0f, 0.80f);
                 *ampPeak1.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 118.0f, 1.6f, juce::Decibels::decibelsToGain (3.5f));
                 *ampPeak2.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 3600.0f, 2.2f, juce::Decibels::decibelsToGain (-5.5f));
@@ -667,7 +670,7 @@ void FSDistortion1AudioProcessor::updateFilters (int eqMode, const std::array<fl
                 *ampLPF2.state  = *juce::dsp::IIR::Coefficients<float>::makeLowPass (currentSampleRate, juce::jmin (4600.0f, maxFreq), 0.85f);
                 break;
 
-            case 2: // RECTO DUAL 4x12 (Huge Scooped Californian Stack)
+            case 2: // RECTO DUAL 4x12
                 *ampHPF.state   = *juce::dsp::IIR::Coefficients<float>::makeHighPass (currentSampleRate, 70.0f, 0.85f);
                 *ampPeak1.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 98.0f, 1.4f, juce::Decibels::decibelsToGain (5.0f));
                 *ampPeak2.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 620.0f, 1.1f, juce::Decibels::decibelsToGain (-5.5f));
@@ -675,7 +678,7 @@ void FSDistortion1AudioProcessor::updateFilters (int eqMode, const std::array<fl
                 *ampLPF2.state  = *juce::dsp::IIR::Coefficients<float>::makeLowPass (currentSampleRate, juce::jmin (5200.0f, maxFreq), 0.95f);
                 break;
 
-            case 3: // BRIT PLEXI 800 (Barking British Upper-Mid Crunch)
+            case 3: // BRIT PLEXI 800
                 *ampHPF.state   = *juce::dsp::IIR::Coefficients<float>::makeHighPass (currentSampleRate, 115.0f, 0.75f);
                 *ampPeak1.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 1450.0f, 1.2f, juce::Decibels::decibelsToGain (5.0f));
                 *ampPeak2.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 4100.0f, 2.0f, juce::Decibels::decibelsToGain (-3.5f));
@@ -683,7 +686,7 @@ void FSDistortion1AudioProcessor::updateFilters (int eqMode, const std::array<fl
                 *ampLPF2.state  = *juce::dsp::IIR::Coefficients<float>::makeLowPass (currentSampleRate, juce::jmin (4300.0f, maxFreq), 0.80f);
                 break;
 
-            case 4: // DOOM ORANGE 2x15 (Massive Sludgy Bass-Heavy Stack)
+            case 4: // DOOM ORANGE 2x15
                 *ampHPF.state   = *juce::dsp::IIR::Coefficients<float>::makeHighPass (currentSampleRate, 55.0f, 0.80f);
                 *ampPeak1.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 165.0f, 1.1f, juce::Decibels::decibelsToGain (5.5f));
                 *ampPeak2.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 2600.0f, 1.3f, juce::Decibels::decibelsToGain (-4.5f));
@@ -691,7 +694,7 @@ void FSDistortion1AudioProcessor::updateFilters (int eqMode, const std::array<fl
                 *ampLPF2.state  = *juce::dsp::IIR::Coefficients<float>::makeLowPass (currentSampleRate, juce::jmin (3300.0f, maxFreq), 0.75f);
                 break;
 
-            case 5: // FROST METAL COMBO (Raw Scandinavian Treble Bite)
+            case 5: // FROST METAL COMBO
                 *ampHPF.state   = *juce::dsp::IIR::Coefficients<float>::makeHighPass (currentSampleRate, 175.0f, 0.80f);
                 *ampPeak1.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 2500.0f, 1.4f, juce::Decibels::decibelsToGain (5.5f));
                 *ampPeak2.state = *juce::dsp::IIR::Coefficients<float>::makePeakFilter (currentSampleRate, 500.0f, 1.1f, juce::Decibels::decibelsToGain (-4.5f));
@@ -797,6 +800,7 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
     const float inDb         = apvts.getRawParameterValue ("inputGain")->load();
     const float outDb        = apvts.getRawParameterValue ("output")->load();
     const float masterVolDb  = apvts.getRawParameterValue ("masterVol")->load();
+    const bool  monoMode     = apvts.getRawParameterValue ("monoMode")->load() > 0.5f;
 
     const float gateDb       = apvts.getRawParameterValue ("gate")->load();
     const float gateKneeDb   = apvts.getRawParameterValue ("gateKnee")->load();
@@ -810,6 +814,7 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
 
     const float tremolo      = apvts.getRawParameterValue ("tremolo")->load() / 100.0f;
     const float tremSpeedHz  = apvts.getRawParameterValue ("tremSpeed")->load();
+    const bool  tremPan      = apvts.getRawParameterValue ("tremPan")->load() > 0.5f;
 
     const float clipper      = apvts.getRawParameterValue ("clipper")->load() / 100.0f;
     const float clipSoftness = apvts.getRawParameterValue ("clipSoftness")->load() / 100.0f;
@@ -1014,7 +1019,7 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
         }
     }
 
-    // Stage 2: 4x Oversampled Cascaded Metal Distortion (SOFT / CRUNCH / HARSH)
+    // Stage 2: 4x Oversampled Distortion with 3 Distinct Topologies (SOFT / CRUNCH / DESTROY)
     if (distortionActive)
     {
         auto oversampledBlock = oversampler->processSamplesUp (block);
@@ -1023,7 +1028,7 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
         const float osSR      = static_cast<float> (currentSampleRate * 4.0);
         const float sagAtt    = 1.0f - std::exp (-1.0f / (0.014f * osSR));
         const float sagRel    = 1.0f - std::exp (-1.0f / (0.160f * osSR));
-        const float modeScale = (driveMode == 0) ? 0.62f : (driveMode == 2 ? 1.42f : 1.0f);
+        const float modeScale = (driveMode == 0) ? 0.62f : (driveMode == 2 ? 1.55f : 1.0f);
 
         for (size_t s = 0; s < osSamples; ++s)
         {
@@ -1043,11 +1048,12 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
                 float& env = sludgeEnv[ch];
                 env += (absX > env ? sagAtt : sagRel) * (absX - env);
 
-                const float baseBias    = (driveMode == 0) ? 0.10f : (driveMode == 2 ? 0.28f : 0.18f);
+                const float baseBias    = (driveMode == 0) ? 0.10f : (driveMode == 2 ? 0.35f : 0.18f);
                 const float dynamicBias = baseBias + sludge * (0.35f + juce::jmin (env * 4.0f, 1.4f));
 
                 if (driveMode == 0)
                 {
+                    // SOFT: warm tube/tape saturation preserving pick dynamics
                     x = (2.0f / juce::MathConstants<float>::pi) * std::atan (x * gain1 * 1.15f + dynamicBias)
                       - (2.0f / juce::MathConstants<float>::pi) * std::atan (dynamicBias);
                     x = dcBlockStage1[ch].process (x);
@@ -1055,6 +1061,7 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
                 }
                 else if (driveMode == 1)
                 {
+                    // CRUNCH: tight modern heavy metal asymmetric cascade
                     x = std::tanh (x * gain1 + dynamicBias) - std::tanh (dynamicBias);
                     x = dcBlockStage1[ch].process (x);
 
@@ -1066,13 +1073,19 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
                 }
                 else
                 {
-                    x = std::tanh (x * gain1 + dynamicBias) - std::tanh (dynamicBias);
+                    // DESTROY: full-wave octave-fuzz rectification + sine wavefolder + stepped industrial rip
+                    x = std::tanh (x * gain1 * 1.15f + dynamicBias) - std::tanh (dynamicBias);
                     x = dcBlockStage1[ch].process (x);
 
-                    const float driven    = x * gain2 * 1.35f;
-                    const float hardEdge  = juce::jlimit (-0.68f, 0.54f, driven) * 1.42f;
-                    const float sharpTanh = std::tanh (driven * 2.4f);
-                    x = hardEdge * 0.62f + sharpTanh * 0.38f;
+                    const float fold     = std::sin (x * (3.6f + d * 6.8f));
+                    const float octFuzz  = (std::abs (x) * 2.2f - 0.75f);
+                    const float hardClip = juce::jlimit (-0.75f, 0.75f, x * gain2 * 0.85f) * 1.25f;
+                    const float rawMix   = fold * 0.42f + octFuzz * 0.33f + hardClip * 0.45f;
+
+                    // Subtle bit-quantized stairstep edge for unmistakable industrial aggression
+                    const float steps    = 14.0f - d * 6.0f;
+                    const float crushed  = std::round (rawMix * steps) / steps;
+                    x = std::tanh ((rawMix * 0.72f + crushed * 0.28f) * 1.35f);
                 }
 
                 if (harsh > 0.005f)
@@ -1168,27 +1181,42 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
         ampLPF2.process (context);
     }
 
-    // Stage 5b: Rhythmic Tremolo (Main Knob = Depth/Intensity, Sub-Slider = Speed)
+    // Stage 5b: Rhythmic Tremolo or Stereo Auto-Pan
     if (tremolo > 0.005f)
     {
         const double phaseInc = (2.0 * juce::MathConstants<double>::pi * static_cast<double> (tremSpeedHz))
                                 / currentSampleRate;
         const float effDepth  = juce::jmin (0.96f, tremolo * 0.96f);
-        const float steepness = 1.0f + tremolo * 4.5f;
+        const float steepness = tremPan ? (1.0f + tremolo * 2.2f) : (1.0f + tremolo * 4.5f);
         const float normTanh  = 1.0f / std::tanh (steepness);
+        const float panScale  = 1.41421356f * (1.0f - 0.12f * effDepth);
 
         for (int s = 0; s < numSamples; ++s)
         {
             const float sineVal = static_cast<float> (std::sin (tremoloPhase));
             const float shaped  = std::tanh (sineVal * steepness) * normTanh;
-            const float envGain = 1.0f - effDepth * (0.5f - 0.5f * shaped);
 
             tremoloPhase += phaseInc;
             if (tremoloPhase >= 2.0 * juce::MathConstants<double>::pi)
                 tremoloPhase -= 2.0 * juce::MathConstants<double>::pi;
 
-            for (int ch = 0; ch < totalNumOutputChannels; ++ch)
-                buffer.setSample (ch, s, buffer.getSample (ch, s) * envGain);
+            if (tremPan && totalNumOutputChannels >= 2)
+            {
+                // Stereo constant-power auto-pan
+                const float panPos = juce::jlimit (0.0f, 1.0f, 0.5f + 0.5f * shaped * effDepth);
+                const float angle  = panPos * juce::MathConstants<float>::halfPi;
+                const float gainL  = std::cos (angle) * panScale;
+                const float gainR  = std::sin (angle) * panScale;
+
+                buffer.setSample (0, s, buffer.getSample (0, s) * gainL);
+                buffer.setSample (1, s, buffer.getSample (1, s) * gainR);
+            }
+            else
+            {
+                const float envGain = 1.0f - effDepth * (0.5f - 0.5f * shaped);
+                for (int ch = 0; ch < totalNumOutputChannels; ++ch)
+                    buffer.setSample (ch, s, buffer.getSample (ch, s) * envGain);
+            }
         }
     }
 
@@ -1458,6 +1486,20 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
         }
     }
 
+    // Stage 7b: Global Stereo -> Mono Collapse Toggle
+    if (monoMode && totalNumOutputChannels >= 2)
+    {
+        for (int s = 0; s < numSamples; ++s)
+        {
+            float sum = 0.0f;
+            for (int ch = 0; ch < totalNumOutputChannels; ++ch)
+                sum += buffer.getSample (ch, s);
+            const float mono = sum * invCh;
+            for (int ch = 0; ch < totalNumOutputChannels; ++ch)
+                buffer.setSample (ch, s, mono);
+        }
+    }
+
     // Stage 8: Output Gain -> Safety Ceiling -> Overall Master Volume -> Analyzer
     for (int s = 0; s < numSamples; ++s)
     {
@@ -1467,7 +1509,7 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
 
         for (int ch = 0; ch < totalNumOutputChannels; ++ch)
         {
-            const float limited = std::tanh (buffer.getSample (ch, s) * outGain);
+            const float limited     = std::tanh (buffer.getSample (ch, s) * outGain);
             const float finalSample = limited * masterVol;
             buffer.setSample (ch, s, finalSample);
             monoSum += finalSample;

@@ -90,7 +90,7 @@ private:
     void timerCallback() override;
     void configureKnob (juce::Slider& slider, juce::Label& label,
                         const juce::String& title, juce::Colour accentColour,
-                        bool bipolar = false, bool heroDrive = false);
+                        bool bipolar = false, bool heroDrive = false, bool colorFade = false);
     void configureMicroFader (juce::Slider& slider, juce::Label& label,
                               const juce::String& title, juce::Colour accentColour);
     void configureMiniIOKnob (juce::Slider& slider, juce::Label& label,
@@ -98,6 +98,8 @@ private:
                               bool bipolar);
     void selectPresetByIndex (int index);
     void updateDriveModeButtons (int mode);
+    void updateTremPanButtons (bool isPan);
+    void updateStereoMonoButtons (bool isMono);
     void updateEqBandLayout (int eqMode);
     static juce::String formatTimeMMSS (double seconds);
 
@@ -125,16 +127,18 @@ private:
     juce::Slider compRatioSlider, compAttSlider, compRelSlider;
     juce::Label  compRatioLabel,  compAttLabel,  compRelLabel;
 
-    juce::Slider tremSpeedSlider;
-    juce::Label  tremSpeedLabel;
+    juce::Slider     tremSpeedSlider;
+    juce::Label      tremSpeedLabel;
+    juce::TextButton tremModeBtn { "TREM" };
+    juce::TextButton panModeBtn  { "PAN" };
 
     juce::Slider clipSoftSlider, clipWarmSlider;
     juce::Label  clipSoftLabel,  clipWarmLabel;
 
-    // 3-Way Drive Character Buttons
-    juce::TextButton driveSoftBtn   { "SOFT" };
-    juce::TextButton driveCrunchBtn { "CRUNCH" };
-    juce::TextButton driveHarshBtn  { "HARSH" };
+    // 3-Way Drive Character Buttons (SOFT / CRUNCH / DESTROY)
+    juce::TextButton driveSoftBtn    { "SOFT" };
+    juce::TextButton driveCrunchBtn  { "CRUNCH" };
+    juce::TextButton driveDestroyBtn { "DESTROY" };
 
     // Row 2: Dynamic 3 / 4 / 5 / 7 / 9-Band Tone Stack
     juce::ComboBox eqModeComboBox;
@@ -142,13 +146,15 @@ private:
     std::array<juce::Label,  9> eqLabels;
     int activeEqMode = 1;
 
-    // Row 3: Tone Mutations
+    // Row 3: Tone Mutations (Color-Fading Dials)
     juce::Slider darkSlider, noisySlider, sludgeSlider, harshSlider, coldSlider, resonateSlider, overlordSlider;
     juce::Label  darkLabel,  noisyLabel,  sludgeLabel,  harshLabel,  coldLabel,  resonateLabel,  overlordLabel;
 
-    // Bottom-Right I/O + Overall Master Volume
-    juce::Slider inputGainSlider, outputGainSlider, masterVolSlider;
-    juce::Label  inputGainLabel,  outputGainLabel,  masterVolLabel;
+    // Bottom Footer: STEREO / MONO Toggle + I/O + Overall Master Volume
+    juce::TextButton stereoBtn { "STEREO" };
+    juce::TextButton monoBtn   { "MONO" };
+    juce::Slider     inputGainSlider, outputGainSlider, masterVolSlider;
+    juce::Label      inputGainLabel,  outputGainLabel,  masterVolLabel;
 
     // Standalone Audio Player + Scrubbable Timeline Bar
     juce::TextButton loadAudioButton { "LOAD" };
@@ -162,9 +168,11 @@ private:
 
     // APVTS Attachments (MUST remain declared AFTER all UI components)
     std::unique_ptr<SliderAttachment> inputGainAtt, outputGainAtt, masterVolAtt;
+    std::unique_ptr<juce::ParameterAttachment> monoModeAtt;
     std::unique_ptr<SliderAttachment> gateAtt, gateKneeAtt, gateAttTimeAtt, gateRelTimeAtt;
     std::unique_ptr<SliderAttachment> compAtt, compRatioAtt, compAttTimeAtt, compRelTimeAtt;
     std::unique_ptr<SliderAttachment> tremoloAtt, tremSpeedAtt;
+    std::unique_ptr<juce::ParameterAttachment> tremPanAtt;
     std::unique_ptr<SliderAttachment> clipperAtt, clipSoftAtt, clipWarmAtt;
     std::unique_ptr<SliderAttachment> driveAtt;
     std::unique_ptr<juce::ParameterAttachment> driveModeAtt;

@@ -71,9 +71,6 @@ struct AnalyzerFifo
 struct FactoryPreset
 {
     const char* name;
-    float inputGain;
-    float output;
-    float masterVol;
 
     float gate;
     float gateKnee;
@@ -87,13 +84,14 @@ struct FactoryPreset
 
     float tremolo;
     float tremSpeed;
+    bool  tremPan;
 
     float clipper;
     float clipSoftness;
     float clipWarmth;
 
     float drive;
-    int   driveMode; // 0 = SOFT, 1 = CRUNCH, 2 = HARSH
+    int   driveMode; // 0 = SOFT, 1 = CRUNCH, 2 = DESTROY
 
     int   ampModel;  // 0 = OFF, 1 = IRON 4x12, 2 = RECTO DUAL, 3 = BRIT PLEXI, 4 = DOOM 2x15, 5 = FROST COMBO
     int   eqMode;    // 0 = 3-BAND, 1 = 4-BAND, 2 = 5-BAND, 3 = 7-BAND, 4 = 9-BAND
@@ -129,7 +127,7 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.5; }
 
-    // FabFilter-Style Factory Presets
+    // FabFilter-Style Factory Presets (preserves IN, OUT, VOL, and STEREO/MONO)
     int getNumPrograms() override;
     int getCurrentProgram() override;
     void setCurrentProgram (int index) override;
@@ -281,7 +279,7 @@ private:
     FilterDuplicator coldScoop;
     FilterDuplicator coldIceShelf;
 
-    // 5. Tremolo LFO
+    // 5. Tremolo / Auto-Pan LFO
     double tremoloPhase = 0.0;
 
     // Shared clean-tracked multi-octave buffers (feeds Resonate & Overlord)
