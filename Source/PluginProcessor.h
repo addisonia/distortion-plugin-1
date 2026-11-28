@@ -73,21 +73,38 @@ struct FactoryPreset
     const char* name;
     float inputGain;
     float output;
+    float masterVol;
+
     float gate;
+    float gateKnee;
+    float gateAttack;
+    float gateRelease;
+
     float comp;
+    float compRatio;
+    float compAttack;
+    float compRelease;
+
     float tremolo;
+    float tremSpeed;
+
     float clipper;
+    float clipSoftness;
+    float clipWarmth;
+
     float drive;
-    float low;
-    float loMid;
-    float hiMid;
-    float high;
-    bool  cabSim;
+    int   driveMode; // 0 = SOFT, 1 = CRUNCH, 2 = HARSH
+
+    int   ampModel;  // 0 = OFF, 1 = IRON 4x12, 2 = RECTO DUAL, 3 = BRIT PLEXI, 4 = DOOM 2x15, 5 = FROST COMBO
+    int   eqMode;    // 0 = 3-BAND, 1 = 4-BAND, 2 = 5-BAND, 3 = 7-BAND, 4 = 9-BAND
+    std::array<float, 9> eqBands;
+
     float dark;
     float noisy;
     float sludge;
     float harsh;
     float cold;
+    float resonate;
     float overlord;
 };
 
@@ -110,9 +127,9 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.25; }
+    double getTailLengthSeconds() const override { return 0.5; }
 
-    // FabFilter-style Factory Presets + Host Program Support
+    // FabFilter-Style Factory Presets
     int getNumPrograms() override;
     int getCurrentProgram() override;
     void setCurrentProgram (int index) override;
@@ -122,10 +139,13 @@ public:
     const std::vector<FactoryPreset>& getFactoryPresets() const noexcept { return factoryPresets; }
     void applyPreset (int index);
 
+    static int getNumBandsForEqMode (int eqMode) noexcept;
+    static const char* getEqBandLabel (int eqMode, int bandIndex) noexcept;
+
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    // Standalone Audio Test Player helpers (inactive inside VST3)
+    // Standalone Audio Test Player + Timeline Scrubbing (inactive inside VST3)
     bool isStandalone() const noexcept { return wrapperType == wrapperType_Standalone; }
     bool loadTestAudioFile (const juce::File& file);
     bool tryAutoLoadLastTestAudio();
@@ -133,6 +153,10 @@ public:
     bool isTestAudioPlaying() const noexcept { return testAudioPlaying.load(); }
     bool hasTestAudioLoaded() const noexcept { return testAudioLoaded.load(); }
     juce::String getLoadedTestAudioName() const;
+
+    void seekTestAudioNormalized (double normalizedPos) noexcept;
+    double getTestAudioPositionNormalized() const noexcept { return testAudioPosNorm.load(); }
+    double getTestAudioDurationSeconds() const noexcept    { return testAudioDurationSec.load(); }
 
     AnalyzerFifo& getAnalyzerFifo() noexcept { return analyzerFifo; }
 
@@ -217,7 +241,7 @@ private:
     static std::vector<FactoryPreset> buildFactoryPresets();
     static juce::File getTestAudioPrefsFile();
 
-    void updateFilters (float lowDb, float loMidDb, float hiMidDb, float highDb,
+    void updateFilters (int eqMode, const std::array<float, 9>& eqDb, int ampModel,
                         float dark, float sludge, float harsh, float cold);
 
     std::vector<FactoryPreset> factoryPresets;
@@ -225,8 +249,9 @@ private:
 
     double currentSampleRate = 44100.0;
 
-    // 1. Gate & Pre-Compressor
-    juce::dsp::NoiseGate<float> noiseGate;
+    // 1. Custom Stereo-Linked Soft-Knee Noise Gate & Pre-Compressor
+    float gateEnvState  = 0.0f;
+    float gateGainState = 1.0f;
     juce::dsp::Compressor<float> preCompressor;
     juce::AudioBuffer<float> compDryBuffer;
 
@@ -259,45 +284,66 @@ private:
     // 5. Tremolo LFO
     double tremoloPhase = 0.0;
 
-    // 6. Overlord Epic Parallel Wall (Multi-Octaves + Stereo Chorus + Widening Delay + Crisp Highs/Tight Lows)
-    std::vector<MultiOctaveSubState> overlordSubStates;
-    std::vector<DCBlockerState> overlordOctUpDC;
-    std::vector<std::vector<float>> overlordChorusBuffers;
-    std::vector<int> overlordChorusWritePos;
-    int overlordChorusSize = 2048;
-    double overlordLfoPhaseL = 0.0;
-    double overlordLfoPhaseR = 1.5707963;
+    // Shared clean-tracked multi-octave buffers (feeds Resonate & Overlord)
+    std::vector<MultiOctaveSubState> octSubStates;
+    juce::AudioBuffer<float> subOct1Buffer;
+    juce::AudioBuffer<float> subOct2Buffer;
 
-    std::vector<std::vector<float>> overlordDelayBuffers;
-    std::vector<int> overlordDelayWritePos;
-    std::vector<float> overlordDelayDamp;
-    int overlordDelaySize = 8192;
+    // 6a. RESONATE
+    std::vector<DCBlockerState> resOctUpDC;
+    std::vector<std::vector<float>> resChorusBuffers;
+    std::vector<int> resChorusWritePos;
+    int resChorusSize = 2048;
+    double resLfoPhaseL = 0.0;
+    double resLfoPhaseR = 1.5707963;
 
-    juce::AudioBuffer<float> overlordSubBuffer;
-    juce::AudioBuffer<float> overlordWetBuffer;
-    FilterDuplicator overlordHPF;
-    FilterDuplicator overlordLowShelf;
-    FilterDuplicator overlordHighShelf;
+    std::vector<std::vector<float>> resDelayBuffers;
+    std::vector<int> resDelayWritePos;
+    std::vector<float> resDelayDamp;
+    int resDelaySize = 8192;
 
-    // 7. Post-Distortion 4-Band Tone Stack
-    FilterDuplicator postLow;
-    FilterDuplicator postLoMid;
-    FilterDuplicator postHiMid;
-    FilterDuplicator postHigh;
+    juce::AudioBuffer<float> resWetBuffer;
+    FilterDuplicator resHPF;
+    FilterDuplicator resLowShelf;
+    FilterDuplicator resHighShelf;
 
-    // 8. Built-In 4x12 Cabinet Emulation
-    FilterDuplicator cabHPF;
-    FilterDuplicator cabThump;
-    FilterDuplicator cabFizzNotch;
-    FilterDuplicator cabLPF1;
-    FilterDuplicator cabLPF2;
+    // 6b. OVERLORD (Massive Guitar Orchestra)
+    std::vector<DCBlockerState> ovlOctUpDC;
+    std::vector<std::vector<float>> ovlEnsBuffers;
+    std::vector<int> ovlEnsWritePos;
+    int ovlEnsSize = 4096;
+    std::array<double, 4> ovlLfoPhases { 0.0, 1.5707963, 3.1415926, 4.7123889 };
+
+    std::vector<std::vector<float>> ovlDelayBuffers;
+    std::vector<int> ovlDelayWritePos;
+    std::vector<float> ovlDelayDamp;
+    int ovlDelaySize = 24576;
+
+    juce::AudioBuffer<float> ovlWetBuffer;
+    FilterDuplicator ovlHPF;
+    FilterDuplicator ovlLowShelf;
+    FilterDuplicator ovlMidScoop;
+    FilterDuplicator ovlHighShelf;
+
+    // 7. Clipper Warmth States
+    std::vector<DCBlockerState> clipWarmDC;
+    std::vector<float> clipWarmLP;
+
+    // 8. Dynamic 3 / 4 / 5 / 7 / 9-Band Tone Stack
+    std::array<FilterDuplicator, 9> eqFilters;
+
+    // 9. 5-Model Amp / Cab Voicing Engine
+    FilterDuplicator ampHPF;
+    FilterDuplicator ampPeak1;
+    FilterDuplicator ampPeak2;
+    FilterDuplicator ampLPF1;
+    FilterDuplicator ampLPF2;
 
     // Cached filter parameters
-    float lastAutoHPF  = -1.0f;
-    float lastLowDb    = -999.0f;
-    float lastLoMidDb  = -999.0f;
-    float lastHiMidDb  = -999.0f;
-    float lastHighDb   = -999.0f;
+    float lastAutoHPF = -1.0f;
+    int   lastEqMode  = -1;
+    std::array<float, 9> lastEqDb {};
+    int   lastAmpModel = -1;
     float lastDark     = -1.0f;
     float lastSludge   = -1.0f;
     float lastHarsh    = -1.0f;
@@ -306,20 +352,24 @@ private:
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedInputGain;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>         smoothedDrive;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedOutputGain;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>         smoothedMasterVol;
 
     // Real-Time Analyzer Bridge
     AnalyzerFifo analyzerFifo;
     std::vector<float> analyzerPreScratch;
     std::vector<float> analyzerPostScratch;
 
-    // Standalone Audio Test Player state
+    // Standalone Audio Test Player + Timeline State
     mutable juce::SpinLock testAudioLock;
     juce::AudioBuffer<float> testAudioBuffer;
     double testAudioSampleRate = 44100.0;
     double testAudioPlayhead   = 0.0;
     juce::String loadedTestAudioName;
-    std::atomic<bool> testAudioLoaded  { false };
-    std::atomic<bool> testAudioPlaying { false };
+    std::atomic<bool>   testAudioLoaded       { false };
+    std::atomic<bool>   testAudioPlaying      { false };
+    std::atomic<double> testAudioPosNorm      { 0.0 };
+    std::atomic<double> testAudioDurationSec  { 0.0 };
+    std::atomic<double> pendingSeekNormalized { -1.0 };
     bool hasAttemptedAutoLoad = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FSDistortion1AudioProcessor)

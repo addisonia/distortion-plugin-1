@@ -1,5 +1,4 @@
 # test current version
-cmake --build build --config Release --target IronAcoustic_Standalone --parallel; if ($LASTEXITCODE -eq 0) { & ".\build\IronAcoustic_artefacts\Release\Standalone\Iron Acoustic.exe" }
-
+cmake --build build --config Release --target FS_DISTORTION_1_Standalone --parallel; if ($LASTEXITCODE -eq 0) { & ".\build\FS_DISTORTION_1_artefacts\Release\Standalone\FS_DISTORTION_1.exe" }
 # push final version to studio one
-cmake --build build --config Release --target IronAcoustic_VST3 --parallel
+cmake --build build --config Release --target FS_DISTORTION_1_VST3 --parallel
