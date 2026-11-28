@@ -1,0 +1,5 @@
+# test current version
+cmake --build build --config Release --target IronAcoustic_Standalone --parallel; if ($LASTEXITCODE -eq 0) { & ".\build\IronAcoustic_artefacts\Release\Standalone\Iron Acoustic.exe" }
+
+# push final version to studio one
+cmake --build build --config Release --target IronAcoustic_VST3 --parallel

@@ -1,9 +1,71 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_dsp/juce_dsp.h>
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <cstdint>
 #include <memory>
 #include <vector>
+
+struct AnalyzerFifo
+{
+    static constexpr int capacity = 8192;
+
+    juce::AbstractFifo fifo { capacity };
+    std::array<float, capacity> pre  {};
+    std::array<float, capacity> post {};
+
+    void pushBlock (const float* preSrc, const float* postSrc, int numSamples) noexcept
+    {
+        if (numSamples <= 0)
+            return;
+
+        int start1 = 0, size1 = 0, start2 = 0, size2 = 0;
+        fifo.prepareToWrite (numSamples, start1, size1, start2, size2);
+
+        if (size1 > 0)
+        {
+            std::copy_n (preSrc,  size1, pre.begin()  + start1);
+            std::copy_n (postSrc, size1, post.begin() + start1);
+        }
+        if (size2 > 0)
+        {
+            std::copy_n (preSrc  + size1, size2, pre.begin()  + start2);
+            std::copy_n (postSrc + size1, size2, post.begin() + start2);
+        }
+
+        fifo.finishedWrite (size1 + size2);
+    }
+
+    int pullSamples (float* preDst, float* postDst, int maxSamples) noexcept
+    {
+        const int available = juce::jmin (fifo.getNumReady(), maxSamples);
+        if (available <= 0)
+            return 0;
+
+        int start1 = 0, size1 = 0, start2 = 0, size2 = 0;
+        fifo.prepareToRead (available, start1, size1, start2, size2);
+
+        if (size1 > 0)
+        {
+            std::copy_n (pre.begin()  + start1, size1, preDst);
+            std::copy_n (post.begin() + start1, size1, postDst);
+        }
+        if (size2 > 0)
+        {
+            std::copy_n (pre.begin()  + start2, size2, preDst  + size1);
+            std::copy_n (post.begin() + start2, size2, postDst + size1);
+        }
+
+        fifo.finishedRead (size1 + size2);
+        return size1 + size2;
+    }
+
+    void reset() noexcept { fifo.reset(); }
+};
 
 class IronAcousticAudioProcessor : public juce::AudioProcessor
 {
@@ -27,7 +89,6 @@ public:
     double getTailLengthSeconds() const override { return 0.0; }
 
     int getNumPrograms() override { return 1; }
-    
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}
     const juce::String getProgramName (int) override { return {}; }
@@ -35,6 +96,17 @@ public:
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
+
+    // Standalone Audio Test Player helpers (inactive inside VST3)
+    bool isStandalone() const noexcept { return wrapperType == wrapperType_Standalone; }
+    bool loadTestAudioFile (const juce::File& file);
+    bool tryAutoLoadLastTestAudio();
+    void setTestAudioPlaying (bool shouldPlay) noexcept { testAudioPlaying.store (shouldPlay); }
+    bool isTestAudioPlaying() const noexcept { return testAudioPlaying.load(); }
+    bool hasTestAudioLoaded() const noexcept { return testAudioLoaded.load(); }
+    juce::String getLoadedTestAudioName() const;
+
+    AnalyzerFifo& getAnalyzerFifo() noexcept { return analyzerFifo; }
 
     juce::AudioProcessorValueTreeState apvts;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -58,43 +130,155 @@ private:
         }
     };
 
-    void updateFilters (float tightFreq, float lowDb, float midDb, float highDb);
+    struct MultiOctaveSubState
+    {
+        float lp = 0.0f;
+        float prevLp = 0.0f;
+        float sub1Sign = 1.0f;
+        float sub2Sign = 1.0f;
+        float env = 0.0f;
+        float sub1Lp = 0.0f;
+        float sub2Lp = 0.0f;
+
+        void process (float x, float lpCoeff, float envAtt, float envRel,
+                      float& outSub1, float& outSub2) noexcept
+        {
+            const float absX = std::abs (x);
+            env += (absX > env ? envAtt : envRel) * (absX - env);
+
+            lp += lpCoeff * (x - lp);
+            if (prevLp <= 0.0f && lp > 0.0f)
+            {
+                sub1Sign = -sub1Sign;
+                if (sub1Sign > 0.0f)
+                    sub2Sign = -sub2Sign;
+            }
+            prevLp = lp;
+
+            sub1Lp += lpCoeff * (sub1Sign * env - sub1Lp);
+            sub2Lp += (lpCoeff * 0.65f) * (sub2Sign * env - sub2Lp);
+
+            outSub1 = sub1Lp;
+            outSub2 = sub2Lp;
+        }
+    };
+
+    struct NoiseState
+    {
+        uint32_t seed = 0x12345678u;
+        float pinkState = 0.0f;
+
+        float nextWhite() noexcept
+        {
+            uint32_t x = seed;
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            seed = x;
+            return static_cast<float> (static_cast<int32_t> (x)) * (1.0f / 2147483648.0f);
+        }
+
+        float nextColored() noexcept
+        {
+            const float w = nextWhite();
+            pinkState = 0.82f * pinkState + 0.18f * w;
+            return pinkState * 2.6f + w * 0.35f;
+        }
+    };
+
+    static juce::File getTestAudioPrefsFile();
+
+    void updateFilters (float lowDb, float loMidDb, float hiMidDb, float highDb,
+                        float dark, float sludge, float harsh, float cold);
 
     double currentSampleRate = 44100.0;
 
-    // 1. Input Gate
+    // 1. Gate & Pre-Compressor
     juce::dsp::NoiseGate<float> noiseGate;
+    juce::dsp::Compressor<float> preCompressor;
+    juce::AudioBuffer<float> compDryBuffer;
 
-    // 2. Pre-Distortion Acoustic Tamer
+    // 2. Pre-Distortion Acoustic Tamer (automatic body rumble control)
     FilterDuplicator preHPF;
     FilterDuplicator preMidPush;
     FilterDuplicator preFizzCut;
 
-    // 3. 4x Oversampler + Cascaded DC Blockers
+    // 3. 4x Oversampler + Distortion States
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
     std::vector<DCBlockerState> dcBlockStage1;
     std::vector<DCBlockerState> dcBlockStage2;
+    std::vector<float> sludgeEnv;
 
-    // 4. Post-Distortion 3-Band Tone Stack
+    // 4. Tone Mutations
+    std::vector<MultiOctaveSubState> darkSubStates;
+    std::vector<NoiseState> noiseStates;
+    std::vector<std::vector<float>> coldDelayBuffers;
+    std::vector<int> coldWritePos;
+    int coldDelaySize = 1024;
+    double coldRingPhase = 0.0;
+
+    FilterDuplicator darkLPF;
+    FilterDuplicator sludgeMidBloom;
+    FilterDuplicator harshChainsaw;
+    FilterDuplicator harshBite;
+    FilterDuplicator coldScoop;
+    FilterDuplicator coldIceShelf;
+
+    // 5. Overlord Parallel Wall (Multi-Octave + Chorus Doubler + Crisp Highs + Powerful Lows)
+    std::vector<MultiOctaveSubState> overlordSubStates;
+    std::vector<DCBlockerState> overlordOctUpDC;
+    std::vector<std::vector<float>> overlordChorusBuffers;
+    std::vector<int> overlordChorusWritePos;
+    int overlordChorusSize = 2048;
+    double overlordLfoPhaseL = 0.0;
+    double overlordLfoPhaseR = 1.5707963;
+    juce::AudioBuffer<float> overlordSubBuffer;
+    juce::AudioBuffer<float> overlordWetBuffer;
+    FilterDuplicator overlordLowShelf;
+    FilterDuplicator overlordHighShelf;
+
+    // 6. Post-Distortion 4-Band Tone Stack
     FilterDuplicator postLow;
-    FilterDuplicator postMid;
+    FilterDuplicator postLoMid;
+    FilterDuplicator postHiMid;
     FilterDuplicator postHigh;
 
-    // 5. Built-In 4x12 Cabinet Emulation
+    // 7. Built-In 4x12 Cabinet Emulation
     FilterDuplicator cabHPF;
     FilterDuplicator cabThump;
     FilterDuplicator cabFizzNotch;
     FilterDuplicator cabLPF1;
     FilterDuplicator cabLPF2;
 
-    // Cached parameters to avoid rebuilding filter coefficients every block
-    float lastTightFreq = -1.0f;
-    float lastLowDb     = -999.0f;
-    float lastMidDb     = -999.0f;
-    float lastHighDb    = -999.0f;
+    // Cached parameters
+    float lastAutoHPF  = -1.0f;
+    float lastLowDb    = -999.0f;
+    float lastLoMidDb  = -999.0f;
+    float lastHiMidDb  = -999.0f;
+    float lastHighDb   = -999.0f;
+    float lastDark     = -1.0f;
+    float lastSludge   = -1.0f;
+    float lastHarsh    = -1.0f;
+    float lastCold     = -1.0f;
 
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedDrive;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedInputGain;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear>         smoothedDrive;
     juce::SmoothedValue<float, juce::ValueSmoothingTypes::Multiplicative> smoothedOutputGain;
+
+    // Real-Time Analyzer Bridge
+    AnalyzerFifo analyzerFifo;
+    std::vector<float> analyzerPreScratch;
+    std::vector<float> analyzerPostScratch;
+
+    // Standalone Audio Test Player state
+    mutable juce::SpinLock testAudioLock;
+    juce::AudioBuffer<float> testAudioBuffer;
+    double testAudioSampleRate = 44100.0;
+    double testAudioPlayhead   = 0.0;
+    juce::String loadedTestAudioName;
+    std::atomic<bool> testAudioLoaded  { false };
+    std::atomic<bool> testAudioPlaying { false };
+    bool hasAttemptedAutoLoad = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (IronAcousticAudioProcessor)
 };
