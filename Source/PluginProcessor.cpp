@@ -111,13 +111,12 @@ std::vector<FactoryPreset> FSDistortion1AudioProcessor::buildFactoryPresets()
     // dark, noisy, sludge, harsh, cold, resonate, overlord
     return {
         // --- Top-Level Templates ---
-        { "", "Default (Acoustic Metal)",   -52.0f,  6.0f, 2.0f,  80.0f,  15.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f, 20.0f,  78.0f, 1,  1, 1, {  2.5f, -2.5f,  1.5f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
-        { "", "Blank Template (Init)",      -80.0f,  6.0f, 2.0f,  80.0f,   0.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f,  0.0f,   0.0f, 1,  0, 1, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
+        { "", "Default",                -52.0f,  6.0f, 2.0f,  80.0f,  15.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f, 20.0f,  50.0f, 0,  1, 1, {  2.5f, -2.5f,  1.5f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
+        { "", "Blank Template (Init)",  -80.0f,  6.0f, 2.0f,  80.0f,   0.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f,  0.0f,   0.0f, 1,  0, 1, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
 
-        // --- Subtle (Clean-to-crunch, singing leads & vintage character) ---
-        { "Subtle", "Comfortably Strummed",     -62.0f, 12.0f, 3.5f, 150.0f,  58.0f, 4.5f, 12.0f, 145.0f,   0.0f,  4.0f, false,  28.0f, 82.0f, 85.0f,  64.0f, 0,  3, 1, {  2.0f,  0.5f,  3.0f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   6.0f,  0.0f, 12.0f,  0.0f,  0.0f, 48.0f,  0.0f },
+        // --- Subtle (Clean-to-crunch, singing leads & nuanced overdrive) ---
+        { "Subtle", "Comfortably Strummed",     -64.0f, 14.0f, 4.0f, 165.0f,  64.0f, 5.0f, 11.0f, 160.0f,   0.0f,  4.0f, false,  34.0f, 80.0f, 88.0f,  74.0f, 0,  1, 2, {  2.0f,  1.5f,  3.5f,  3.0f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f },   4.0f,  0.0f, 22.0f,  0.0f,  0.0f, 54.0f, 18.0f },
         { "Subtle", "Gravity Eyeballs",         -60.0f, 10.0f, 3.0f, 140.0f,  44.0f, 4.0f, 10.0f, 130.0f,   0.0f,  4.0f, false,  18.0f, 68.0f, 55.0f,  54.0f, 0,  1, 1, {  1.5f, -1.5f,  2.0f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  18.0f,  0.0f,  0.0f,  0.0f, 24.0f, 52.0f, 22.0f },
-        { "Subtle", "Gilded Age",               -68.0f, 12.0f, 4.0f, 160.0f,  58.0f, 6.5f, 10.0f, 120.0f,   0.0f,  2.0f, false,  46.0f, 76.0f, 92.0f,  34.0f, 0,  0, 3, {-12.0f,-12.0f, -5.0f,  8.5f,  6.0f,-12.0f,-12.0f,  0.0f,  0.0f },   0.0f, 56.0f,  0.0f, 12.0f,  0.0f,  0.0f,  0.0f },
         { "Subtle", "Warm Tube Acoustic Grit",  -64.0f, 12.0f, 4.0f, 150.0f,  42.0f, 3.0f, 18.0f, 130.0f,   0.0f,  4.0f, false,  32.0f, 85.0f, 85.0f,  46.0f, 0,  3, 0, {  2.0f,  1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  8.0f,  0.0f,  0.0f, 20.0f,  0.0f },
         { "Subtle", "Bluesy Acoustic Edge",     -66.0f, 14.0f, 4.5f, 160.0f,  35.0f, 3.0f, 15.0f, 120.0f,   0.0f,  4.0f, false,  22.0f, 75.0f, 75.0f,  38.0f, 0,  3, 0, {  1.5f,  2.0f,  0.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f, 14.0f,  0.0f },
         { "Subtle", "Indie Sparkle Crunch",     -60.0f, 10.0f, 3.0f, 110.0f,  32.0f, 3.5f, 12.0f, 100.0f,   0.0f,  4.0f, false,  14.0f, 60.0f, 40.0f,  42.0f, 0,  5, 1, { -1.5f, -1.0f,  2.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f, 10.0f, 26.0f,  0.0f },
@@ -133,7 +132,8 @@ std::vector<FactoryPreset> FSDistortion1AudioProcessor::buildFactoryPresets()
         { "Heavy", "Overlord Guitar Orchestra", -48.0f,  8.0f, 2.0f, 110.0f,  35.0f, 5.0f, 10.0f, 100.0f,   0.0f,  5.0f, false,  22.0f, 45.0f, 35.0f,  82.0f, 1,  2, 2, {  3.0f, -2.0f, -4.5f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f },  10.0f,  0.0f,  0.0f, 12.0f, 10.0f, 25.0f, 82.0f },
         { "Heavy", "Thrash Pit Razor",          -40.0f,  2.5f, 0.8f,  45.0f,  40.0f, 7.0f,  4.0f,  65.0f,   0.0f,  6.0f, false,  34.0f, 18.0f, 15.0f,  86.0f, 1,  3, 2, {  2.0f, -2.5f, -4.0f,  5.0f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f, 28.0f,  0.0f,  0.0f,  0.0f },
 
-        // --- Harsh (Bright, biting, chainsaw, black metal & abrasive shred) ---
+        // --- Harsh (Bright, biting, chainsaw, black metal & abrasive lo-fi) ---
+        { "Harsh", "Gilded Age",                -68.0f, 12.0f, 4.0f, 160.0f,  58.0f, 6.5f, 10.0f, 120.0f,   0.0f,  2.0f, false,  46.0f, 76.0f, 92.0f,  34.0f, 0,  0, 3, {-12.0f,-12.0f, -5.0f,  8.5f,  6.0f,-12.0f,-12.0f,  0.0f,  0.0f },   0.0f, 56.0f,  0.0f, 12.0f,  0.0f,  0.0f,  0.0f },
         { "Harsh", "Swedish Chainsaw HM-2",     -45.0f,  4.0f, 1.5f,  70.0f,  30.0f, 6.0f,  6.0f,  85.0f,   0.0f,  6.5f, false,  38.0f, 10.0f, 20.0f,  90.0f, 2,  1, 1, {  4.0f, -1.5f,  5.5f,  4.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 16.0f, 12.0f, 82.0f,  0.0f,  0.0f,  0.0f },
         { "Harsh", "Frostbitten Black Metal",   -50.0f,  4.0f, 1.5f,  90.0f,  22.0f, 5.0f,  6.0f,  80.0f,   0.0f, 12.0f, false,  35.0f, 10.0f,  0.0f,  86.0f, 2,  5, 1, { -4.0f, -5.5f,  3.5f,  6.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 42.0f,  0.0f, 45.0f, 78.0f, 28.0f, 35.0f },
         { "Harsh", "Industrial Destroy Fuzz",   -44.0f,  3.0f, 1.0f,  55.0f,  38.0f, 7.0f,  5.0f,  75.0f,   0.0f,  8.0f, false,  58.0f,  5.0f, 10.0f,  92.0f, 2,  1, 3, {  1.5f, -1.0f, -3.5f,  2.0f,  5.0f,  4.0f,  2.0f,  0.0f,  0.0f },   0.0f,  8.0f,  0.0f, 55.0f, 15.0f, 20.0f,  0.0f },
@@ -142,15 +142,16 @@ std::vector<FactoryPreset> FSDistortion1AudioProcessor::buildFactoryPresets()
         { "Harsh", "Lo-Fi Broken Amp",          -62.0f, 10.0f, 5.0f, 140.0f,  60.0f, 8.0f, 10.0f, 110.0f,   0.0f,  4.8f, false,  55.0f, 45.0f, 75.0f,  72.0f, 0,  5, 1, { -2.5f,  4.0f,  2.0f, -3.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  30.0f, 75.0f, 45.0f, 20.0f,  0.0f,  0.0f,  0.0f },
         { "Harsh", "Razor Treble Buzzsaw",      -42.0f,  2.5f, 1.0f,  50.0f,  36.0f, 7.5f,  4.0f,  65.0f,   0.0f,  7.0f, false,  64.0f,  0.0f,  0.0f,  94.0f, 2,  5, 1, { -3.5f, -4.0f,  6.5f,  7.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 28.0f,  0.0f, 90.0f, 44.0f,  0.0f,  0.0f },
 
-        // --- Sludge (The absolute heaviest, thickest, earth-shaking presets) ---
+        // --- Sludge (The heaviest, primal, earth-shaking & apocalyptic presets) ---
+        { "Sludge", "Carnivore",                -48.0f,  4.0f, 1.0f,  75.0f,  54.0f, 8.0f,  4.0f,  85.0f,   0.0f,  5.0f, false,  62.0f, 14.0f, 42.0f,  95.0f, 2,  4, 2, {  5.5f,  4.0f, -1.5f,  6.0f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f },  36.0f, 22.0f, 68.0f, 52.0f,  0.0f, 14.0f, 26.0f },
         { "Sludge", "Leviathonator",            -46.0f,  5.0f, 1.5f,  85.0f,  38.0f, 6.0f,  7.0f,  90.0f,   0.0f,  6.0f, false,  44.0f, 30.0f, 60.0f,  88.0f, 1,  3, 1, {  3.5f,  2.0f,  3.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  18.0f,  8.0f, 44.0f, 22.0f,  0.0f,  0.0f, 15.0f },
         { "Sludge", "Semi Truck",               -50.0f,  8.0f, 2.5f, 120.0f,  52.0f, 7.5f,  8.0f, 110.0f,   0.0f,  5.0f, false,  54.0f, 24.0f, 68.0f,  88.0f, 2,  4, 2, {  6.0f,  4.5f,  1.5f,  2.0f, -4.5f,  0.0f,  0.0f,  0.0f,  0.0f },  42.0f, 32.0f, 74.0f, 22.0f,  0.0f, 16.0f, 46.0f },
         { "Sludge", "Earthquake",               -58.0f, 14.0f, 5.0f, 200.0f,  62.0f, 8.0f, 10.0f, 150.0f,   0.0f,  3.0f, false,  66.0f, 58.0f, 84.0f,  94.0f, 2,  4, 3, { 11.0f,  8.0f,  1.5f, -5.0f, -7.5f,-10.0f,-12.0f,  0.0f,  0.0f },  84.0f, 36.0f, 88.0f,  0.0f,  0.0f, 48.0f, 98.0f },
-        { "Sludge", "Cavernous Doom Sludge",    -56.0f, 12.0f, 5.0f, 180.0f,  40.0f, 5.0f, 15.0f, 160.0f,   0.0f,  3.5f, false,  28.0f, 65.0f, 70.0f,  88.0f, 1,  4, 0, {  4.0f,  1.5f, -2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  48.0f, 14.0f, 80.0f,  0.0f,  0.0f, 32.0f,  0.0f },
+        { "Sludge", "Mariana Trench",           -68.0f, 18.0f, 8.0f, 280.0f,  74.0f, 9.0f, 16.0f, 220.0f,   0.0f,  1.5f, false,  42.0f, 92.0f, 95.0f,  82.0f, 1,  4, 3, { 12.0f,  7.5f, -2.0f, -8.5f,-11.0f,-12.0f,-12.0f,  0.0f,  0.0f }, 100.0f, 18.0f, 78.0f,  0.0f, 54.0f, 68.0f, 96.0f },
+        { "Sludge", "Hydrogen Bomb",            -56.0f,  0.0f, 0.5f,  90.0f,  94.0f, 20.0f, 1.0f,  60.0f,   0.0f,  8.0f, false, 100.0f,  0.0f, 55.0f, 100.0f, 2,  4, 2, { 12.0f,  5.5f, -4.5f,  9.5f, 10.5f,  0.0f,  0.0f,  0.0f,  0.0f },  58.0f, 82.0f, 92.0f, 95.0f, 38.0f, 85.0f, 100.0f },
         { "Sludge", "Symphony of Doom",         -54.0f, 10.0f, 4.0f, 160.0f,  45.0f, 6.0f, 12.0f, 140.0f,   0.0f,  3.0f, false,  30.0f, 60.0f, 55.0f,  86.0f, 1,  4, 1, {  2.5f,  1.5f, -1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  38.0f, 10.0f, 45.0f,  0.0f,  0.0f, 30.0f, 92.0f },
         { "Sludge", "Sub-Bass Baritone Wall",   -46.0f,  6.0f, 2.0f,  90.0f,  52.0f, 6.5f,  6.0f,  95.0f,   0.0f,  6.0f, false,  45.0f, 35.0f, 50.0f,  86.0f, 1,  4, 4, {  3.5f,  2.0f, -3.0f, -4.0f,  1.0f,  3.5f,  2.5f,  1.0f,  0.0f },  45.0f,  0.0f, 32.0f, 18.0f,  0.0f, 35.0f, 65.0f },
         { "Sludge", "Acoustic Fuzz Monster",    -50.0f,  8.0f, 3.0f, 110.0f,  35.0f, 5.5f,  8.0f, 100.0f,   0.0f,  6.0f, false,  65.0f, 55.0f, 70.0f,  96.0f, 2,  4, 1, {  3.0f,  1.0f, -1.5f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  35.0f, 22.0f, 62.0f, 30.0f,  0.0f, 30.0f, 52.0f },
-        { "Sludge", "Subterranean Cello Drone", -66.0f, 14.0f, 6.0f, 220.0f,  62.0f, 6.0f, 18.0f, 180.0f,   0.0f,  2.5f, false,  24.0f, 80.0f, 85.0f,  66.0f, 0,  4, 1, {  5.5f,  3.0f, -3.0f, -6.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  86.0f,  6.0f, 52.0f,  0.0f,  0.0f, 44.0f, 70.0f },
 
         // --- Effects (Rhythmic tremolo, stereo auto-pan & cavernous modulation) ---
         { "Effects", "Killswitch Stutter",       -42.0f,  2.0f, 0.8f,  45.0f,  55.0f, 10.0f, 4.0f,  65.0f,  92.0f, 13.5f, false,  48.0f, 10.0f, 15.0f,  85.0f, 2,  2, 1, {  2.0f, -4.0f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 10.0f,  0.0f, 30.0f, 30.0f, 35.0f, 45.0f },
@@ -258,15 +259,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor:
         juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 20.0f,
         juce::AudioParameterFloatAttributes().withLabel ("%")));
 
-    // Hero Drive + 3-Way Character Mode (SOFT / CRUNCH / DESTROY)
+    // Hero Drive + 3-Way Character Mode (Default: 50% SOFT)
     params.push_back (std::make_unique<juce::AudioParameterFloat> (
         juce::ParameterID { "drive", 1 }, "Drive",
-        juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 78.0f,
+        juce::NormalisableRange<float> (0.0f, 100.0f, 0.5f), 50.0f,
         juce::AudioParameterFloatAttributes().withLabel ("%")));
 
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "driveMode", 1 }, "Drive Character",
-        juce::StringArray { "SOFT", "CRUNCH", "DESTROY" }, 1));
+        juce::StringArray { "SOFT", "CRUNCH", "DESTROY" }, 0));
 
     // 5 Amp / Cab Options + Direct Bypass
     params.push_back (std::make_unique<juce::AudioParameterChoice> (

@@ -10,6 +10,7 @@ class MetalLookAndFeel : public juce::LookAndFeel_V4
 public:
     MetalLookAndFeel();
 
+    static juce::Typeface::Ptr getEmbeddedTechTypeface();
     static juce::Font makeTechFont (float height, bool bold = false);
     static juce::Font makeNumberFont (float height);
 
@@ -26,6 +27,12 @@ public:
     void drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
                            float sliderPos, float minSliderPos, float maxSliderPos,
                            const juce::Slider::SliderStyle style, juce::Slider& slider) override;
+};
+
+class EqSelectorLookAndFeel : public MetalLookAndFeel
+{
+public:
+    EqSelectorLookAndFeel();
 };
 
 class ProSpectrumAnalyzer : public juce::Component, private juce::Timer
@@ -105,9 +112,10 @@ private:
     static juce::String formatTimeMMSS (double seconds);
 
     FSDistortion1AudioProcessor& audioProcessor;
-    MetalLookAndFeel metalLookAndFeel;
+    MetalLookAndFeel      metalLookAndFeel;
+    EqSelectorLookAndFeel eqSelectorLookAndFeel;
 
-    // Header: FabFilter-Style Foldered Preset Selector + 5-Model Amp Dropdown
+    // Header: Centered Foldered Preset Selector + 5-Model Amp Dropdown
     juce::TextButton prevPresetButton { "<" };
     juce::ComboBox   presetComboBox;
     juce::TextButton nextPresetButton { ">" };

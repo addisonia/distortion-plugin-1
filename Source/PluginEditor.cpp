@@ -1,11 +1,12 @@
 #include "PluginEditor.h"
+#include "BinaryData.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 
 namespace
 {
-    constexpr float kUiScale = 0.935f; // 10% larger than previous 0.85x scale
+    constexpr float kUiScale = 0.935f;
 
     inline int   sc  (int v)   noexcept { return juce::roundToInt (static_cast<float> (v) * kUiScale); }
     inline float scf (float v) noexcept { return v * kUiScale; }
@@ -18,12 +19,10 @@ namespace
 }
 
 //==============================================================================
-// MetalLookAndFeel (Share Tech Mono labels + crisp Segoe UI regular numbers)
+// MetalLookAndFeel (Embedded Share Tech Mono + crisp Segoe UI regular numbers)
 //==============================================================================
 MetalLookAndFeel::MetalLookAndFeel()
 {
-    setDefaultSansSerifTypefaceName ("Share Tech Mono");
-
     setColour (juce::Slider::rotarySliderFillColourId,         kCrimson);
     setColour (juce::Slider::trackColourId,                    kCoreRed);
     setColour (juce::Slider::textBoxTextColourId,              juce::Colour (0xffeef0f6));
@@ -46,8 +45,28 @@ MetalLookAndFeel::MetalLookAndFeel()
     setColour (juce::PopupMenu::highlightedTextColourId,       juce::Colour (0xffffffff));
 }
 
+juce::Typeface::Ptr MetalLookAndFeel::getEmbeddedTechTypeface()
+{
+    static juce::Typeface::Ptr typeface = []() -> juce::Typeface::Ptr
+    {
+        if (BinaryData::namedResourceListSize > 0)
+        {
+            int dataSize = 0;
+            if (const auto* data = BinaryData::getNamedResource (BinaryData::namedResourceList[0], dataSize))
+                if (dataSize > 0)
+                    return juce::Typeface::createSystemTypefaceFor (data, static_cast<size_t> (dataSize));
+        }
+        return nullptr;
+    }();
+
+    return typeface;
+}
+
 juce::Font MetalLookAndFeel::makeTechFont (float height, bool bold)
 {
+    if (auto tf = getEmbeddedTechTypeface())
+        return juce::Font (juce::FontOptions (tf).withHeight (height));
+
     auto opts = juce::FontOptions (height, bold ? juce::Font::bold : juce::Font::plain)
                     .withName ("Share Tech Mono");
     return juce::Font (opts);
@@ -264,6 +283,15 @@ void MetalLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
     g.fillEllipse (clampedPos - thumbR, midY - thumbR, thumbR * 2.0f, thumbR * 2.0f);
     g.setColour (kCrimson);
     g.drawEllipse (clampedPos - thumbR, midY - thumbR, thumbR * 2.0f, thumbR * 2.0f, scf (1.8f));
+}
+
+//==============================================================================
+// EqSelectorLookAndFeel (#8a3030 chevron & hover highlight for EQ Adjuster)
+//==============================================================================
+EqSelectorLookAndFeel::EqSelectorLookAndFeel()
+{
+    setColour (juce::ComboBox::arrowColourId,                  kCoreRed);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, kCoreRed);
 }
 
 //==============================================================================
@@ -665,7 +693,7 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
 {
     setLookAndFeel (&metalLookAndFeel);
 
-    // Header: Foldered Preset Selector + 5-Model Amp Dropdown
+    // Header: Centered Foldered Preset Selector + 5-Model Amp Dropdown
     addAndMakeVisible (prevPresetButton);
     addAndMakeVisible (presetComboBox);
     addAndMakeVisible (nextPresetButton);
@@ -745,7 +773,8 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
         addAndMakeVisible (*btn);
     }
 
-    // Row 2: Dynamic 3 / 4 / 5 / 7 / 9-Band EQ Adjuster (#8a3030)
+    // Row 2: Dynamic 3 / 4 / 5 / 7 / 9-Band EQ Adjuster (#8a3030 chevron + hover highlight)
+    eqModeComboBox.setLookAndFeel (&eqSelectorLookAndFeel);
     addAndMakeVisible (eqModeComboBox);
     eqModeComboBox.addItem ("3-BAND", 1);
     eqModeComboBox.addItem ("4-BAND", 2);
@@ -987,6 +1016,7 @@ FSDistortion1AudioProcessorEditor::FSDistortion1AudioProcessorEditor (FSDistorti
 FSDistortion1AudioProcessorEditor::~FSDistortion1AudioProcessorEditor()
 {
     stopTimer();
+    eqModeComboBox.setLookAndFeel (nullptr);
     setLookAndFeel (nullptr);
 }
 
@@ -1232,12 +1262,18 @@ void FSDistortion1AudioProcessorEditor::paint (juce::Graphics& g)
 
 void FSDistortion1AudioProcessorEditor::resized()
 {
-    // Taller Title Bar: Preset Selector + 5-Model Amp Selector
-    const int headerY = sc (20);
-    const int headerH = sc (28);
-    prevPresetButton.setBounds (sc (304), headerY, sc (28), headerH);
-    presetComboBox.setBounds   (sc (336), headerY, sc (310), headerH);
-    nextPresetButton.setBounds (sc (650), headerY, sc (28), headerH);
+    // Taller Title Bar: Dead-Centered Preset Bar + Right-Aligned Amp Selector
+    const int headerY      = sc (20);
+    const int headerH      = sc (28);
+    const int arrowW       = sc (28);
+    const int comboW       = sc (310);
+    const int gap          = sc (4);
+    const int presetTotalW = arrowW + gap + comboW + gap + arrowW;
+    const int presetStartX = (getWidth() - presetTotalW) / 2;
+
+    prevPresetButton.setBounds (presetStartX,                              headerY, arrowW, headerH);
+    presetComboBox.setBounds   (presetStartX + arrowW + gap,               headerY, comboW, headerH);
+    nextPresetButton.setBounds (presetStartX + arrowW + gap + comboW + gap, headerY, arrowW, headerH);
 
     ampLabel.setBounds    (getWidth() - sc (266), headerY, sc (36),  headerH);
     ampComboBox.setBounds (getWidth() - sc (226), headerY, sc (202), headerH);

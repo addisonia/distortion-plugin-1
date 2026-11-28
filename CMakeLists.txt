@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
 
+if(POLICY CMP0091)
+    cmake_policy(SET CMP0091 NEW)
+endif()
+
 project(FS_DISTORTION_1 VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -15,6 +19,11 @@ FetchContent_Declare(
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(JUCE)
+
+juce_add_binary_data(FS_DISTORTION_1_Assets
+    SOURCES
+        Assets/ShareTechMono-Regular.ttf
+)
 
 juce_add_plugin(FS_DISTORTION_1
     COMPANY_NAME                "FS Audio"
@@ -46,6 +55,7 @@ target_compile_definitions(FS_DISTORTION_1
 
 target_link_libraries(FS_DISTORTION_1
     PRIVATE
+        FS_DISTORTION_1_Assets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
