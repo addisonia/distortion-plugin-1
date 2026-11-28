@@ -88,6 +88,7 @@ private:
     using ComboBoxAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
     void timerCallback() override;
+    void populatePresetMenu();
     void configureKnob (juce::Slider& slider, juce::Label& label,
                         const juce::String& title, juce::Colour accentColour,
                         bool bipolar = false, bool heroDrive = false, bool colorFade = false);
@@ -106,7 +107,7 @@ private:
     FSDistortion1AudioProcessor& audioProcessor;
     MetalLookAndFeel metalLookAndFeel;
 
-    // Header: Preset Selector + 5-Model Amp Dropdown
+    // Header: FabFilter-Style Foldered Preset Selector + 5-Model Amp Dropdown
     juce::TextButton prevPresetButton { "<" };
     juce::ComboBox   presetComboBox;
     juce::TextButton nextPresetButton { ">" };
@@ -140,7 +141,7 @@ private:
     juce::TextButton driveCrunchBtn  { "CRUNCH" };
     juce::TextButton driveDestroyBtn { "DESTROY" };
 
-    // Row 2: Dynamic 3 / 4 / 5 / 7 / 9-Band Tone Stack
+    // Row 2: Dynamic 3 / 4 / 5 / 7 / 9-Band EQ Adjuster
     juce::ComboBox eqModeComboBox;
     std::array<juce::Slider, 9> eqSliders;
     std::array<juce::Label,  9> eqLabels;

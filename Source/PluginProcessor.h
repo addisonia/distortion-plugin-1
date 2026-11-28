@@ -70,6 +70,7 @@ struct AnalyzerFifo
 
 struct FactoryPreset
 {
+    const char* category; // "", "Light", "Heavy", "Unique Tones", "Effects"
     const char* name;
 
     float gate;
@@ -327,7 +328,7 @@ private:
     std::vector<DCBlockerState> clipWarmDC;
     std::vector<float> clipWarmLP;
 
-    // 8. Dynamic 3 / 4 / 5 / 7 / 9-Band Tone Stack
+    // 8. Dynamic 3 / 4 / 5 / 7 / 9-Band EQ Adjuster
     std::array<FilterDuplicator, 9> eqFilters;
 
     // 9. 5-Model Amp / Cab Voicing Engine

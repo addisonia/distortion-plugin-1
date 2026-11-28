@@ -99,8 +99,8 @@ const char* FSDistortion1AudioProcessor::getEqBandLabel (int eqMode, int bandInd
 
 std::vector<FactoryPreset> FSDistortion1AudioProcessor::buildFactoryPresets()
 {
-    // Note: IN, OUT, VOL, and STEREO/MONO are intentionally preserved when switching presets.
-    // name,
+    // Note: IN, OUT, VOL, and STEREO/MONO are preserved when switching presets.
+    // category ("", "Subtle", "Heavy", "Harsh", "Sludge", "Effects"), name,
     // gate, gKnee, gAtt, gRel,
     // comp, cRat, cAtt, cRel,
     // trem, tSpd, tPan,
@@ -110,24 +110,56 @@ std::vector<FactoryPreset> FSDistortion1AudioProcessor::buildFactoryPresets()
     // eqMode(0=3B,1=4B,2=5B,3=7B,4=9B), { eq1..eq9 },
     // dark, noisy, sludge, harsh, cold, resonate, overlord
     return {
-        { "Default (Acoustic Metal)",  -52.0f,  6.0f, 2.0f,  80.0f,  15.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f, 20.0f,  78.0f, 1,  1, 1, {  2.5f, -2.5f,  1.5f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
-        { "Blank Template (Init)",     -80.0f,  6.0f, 2.0f,  80.0f,   0.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f,  0.0f,   0.0f, 1,  0, 1, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
-        { "Overlord Guitar Orchestra", -48.0f,  8.0f, 2.0f, 110.0f,  35.0f, 5.0f, 10.0f, 100.0f,   0.0f,  5.0f, false,  22.0f, 45.0f, 35.0f,  82.0f, 1,  2, 2, {  3.0f, -2.0f, -4.5f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f },  10.0f,  0.0f,  0.0f, 12.0f, 10.0f, 25.0f, 82.0f },
-        { "Symphony of Doom",          -54.0f, 10.0f, 4.0f, 160.0f,  45.0f, 6.0f, 12.0f, 140.0f,   0.0f,  3.0f, false,  30.0f, 60.0f, 55.0f,  86.0f, 1,  4, 1, {  2.5f,  1.5f, -1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  38.0f, 10.0f, 45.0f,  0.0f,  0.0f, 30.0f, 92.0f },
-        { "Resonant Arena Lead",       -50.0f,  8.0f, 3.0f, 120.0f,  40.0f, 4.5f,  8.0f, 110.0f,   0.0f,  6.0f, false,  18.0f, 50.0f, 40.0f,  74.0f, 0,  3, 1, {  1.0f, -1.5f,  3.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f, 15.0f, 78.0f, 20.0f },
-        { "Modern Djent Chug",         -38.0f,  2.0f, 0.8f,  40.0f,  50.0f, 8.0f,  3.0f,  60.0f,   0.0f,  8.0f, false,  42.0f, 15.0f, 15.0f,  84.0f, 1,  2, 2, {  3.5f, -3.5f, -5.0f,  4.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f, 20.0f,  0.0f, 15.0f,  0.0f },
-        { "Swedish Chainsaw HM-2",     -45.0f,  4.0f, 1.5f,  70.0f,  30.0f, 6.0f,  6.0f,  85.0f,   0.0f,  6.5f, false,  38.0f, 10.0f, 20.0f,  90.0f, 2,  1, 1, {  4.0f, -1.5f,  5.5f,  4.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 18.0f, 12.0f, 82.0f,  0.0f,  0.0f,  0.0f },
-        { "Cavernous Doom Sludge",     -56.0f, 12.0f, 5.0f, 180.0f,  40.0f, 5.0f, 15.0f, 160.0f,   0.0f,  3.5f, false,  28.0f, 65.0f, 70.0f,  88.0f, 1,  4, 0, {  4.0f,  1.5f, -2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  48.0f, 15.0f, 80.0f,  0.0f,  0.0f, 35.0f,  0.0f },
-        { "Frostbitten Black Metal",   -50.0f,  4.0f, 1.5f,  90.0f,  22.0f, 5.0f,  6.0f,  80.0f,   0.0f, 12.0f, false,  35.0f, 10.0f,  0.0f,  86.0f, 2,  5, 1, { -4.0f, -5.5f,  3.5f,  6.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 42.0f,  0.0f, 45.0f, 78.0f, 28.0f, 35.0f },
-        { "Killswitch Stutter",        -42.0f,  2.0f, 0.8f,  45.0f,  55.0f, 10.0f, 4.0f,  65.0f,  92.0f, 13.5f, false,  48.0f, 10.0f, 15.0f,  85.0f, 2,  2, 1, {  2.0f, -4.0f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 10.0f,  0.0f, 30.0f, 30.0f, 35.0f, 45.0f },
-        { "Haunted Stereo Auto-Pan",   -58.0f, 10.0f, 3.0f, 140.0f,  35.0f, 4.0f, 12.0f, 120.0f,  82.0f,  2.8f, true,   15.0f, 70.0f, 60.0f,  64.0f, 0,  3, 0, {  1.5f, -1.0f,  2.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  28.0f, 12.0f,  0.0f,  0.0f, 40.0f, 40.0f, 68.0f },
-        { "Warm Tube Acoustic Grit",   -62.0f, 12.0f, 4.0f, 150.0f,  42.0f, 3.0f, 18.0f, 130.0f,   0.0f,  4.0f, false,  35.0f, 85.0f, 85.0f,  48.0f, 0,  3, 0, {  2.0f,  1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f, 10.0f,  0.0f,  0.0f, 22.0f,  0.0f },
-        { "Industrial Destroy Fuzz",   -44.0f,  3.0f, 1.0f,  55.0f,  38.0f, 7.0f,  5.0f,  75.0f,   0.0f,  8.0f, false,  58.0f,  5.0f, 10.0f,  92.0f, 2,  1, 3, {  1.5f, -1.0f, -3.5f,  2.0f,  5.0f,  4.0f,  2.0f,  0.0f,  0.0f },   0.0f,  8.0f,  0.0f, 55.0f, 15.0f, 20.0f,  0.0f },
-        { "Lo-Fi Broken Amp",          -62.0f, 10.0f, 5.0f, 140.0f,  60.0f, 8.0f, 10.0f, 110.0f,  24.0f,  4.8f, false,  55.0f, 45.0f, 75.0f,  72.0f, 0,  5, 1, { -2.5f,  4.0f,  2.0f, -3.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  30.0f, 75.0f, 45.0f, 20.0f,  0.0f,  0.0f,  0.0f },
-        { "Blackgaze Shoegaze Wall",   -60.0f, 12.0f, 5.0f, 180.0f,  48.0f, 4.5f, 12.0f, 130.0f,  36.0f,  1.8f, true,   25.0f, 65.0f, 45.0f,  76.0f, 1,  2, 2, {  2.0f, -1.5f, -2.5f,  2.5f,  5.0f,  0.0f,  0.0f,  0.0f,  0.0f },  15.0f, 20.0f, 18.0f, 15.0f, 48.0f, 55.0f, 95.0f },
-        { "Sub-Bass Baritone Wall",    -46.0f,  6.0f, 2.0f,  90.0f,  52.0f, 6.5f,  6.0f,  95.0f,   0.0f,  6.0f, false,  45.0f, 35.0f, 50.0f,  86.0f, 1,  4, 4, {  3.5f,  2.0f, -3.0f, -4.0f,  1.0f,  3.5f,  2.5f,  1.0f,  0.0f },  45.0f,  0.0f, 32.0f, 18.0f,  0.0f, 35.0f, 65.0f },
-        { "Cybernetic Ice Machine",    -42.0f,  3.0f, 1.0f,  50.0f,  45.0f, 9.0f,  4.0f,  60.0f,  70.0f, 14.0f, true,   62.0f,  0.0f,  0.0f,  88.0f, 2,  5, 1, { -2.0f, -6.0f,  4.0f,  6.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 25.0f,  0.0f, 50.0f, 92.0f, 40.0f, 55.0f },
-        { "Acoustic Fuzz Monster",     -50.0f,  8.0f, 3.0f, 110.0f,  35.0f, 5.5f,  8.0f, 100.0f,   0.0f,  6.0f, false,  65.0f, 55.0f, 70.0f,  96.0f, 2,  4, 1, {  3.0f,  1.0f, -1.5f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  35.0f, 22.0f, 62.0f, 30.0f,  0.0f, 30.0f, 52.0f }
+        // --- Top-Level Templates ---
+        { "", "Default (Acoustic Metal)",   -52.0f,  6.0f, 2.0f,  80.0f,  15.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f, 20.0f,  78.0f, 1,  1, 1, {  2.5f, -2.5f,  1.5f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
+        { "", "Blank Template (Init)",      -80.0f,  6.0f, 2.0f,  80.0f,   0.0f, 4.0f,  8.0f,  90.0f,   0.0f,  6.5f, false,   0.0f, 25.0f,  0.0f,   0.0f, 1,  0, 1, {  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },
+
+        // --- Subtle (Clean-to-crunch, singing leads & vintage character) ---
+        { "Subtle", "Comfortably Strummed",     -62.0f, 12.0f, 3.5f, 150.0f,  58.0f, 4.5f, 12.0f, 145.0f,   0.0f,  4.0f, false,  28.0f, 82.0f, 85.0f,  64.0f, 0,  3, 1, {  2.0f,  0.5f,  3.0f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   6.0f,  0.0f, 12.0f,  0.0f,  0.0f, 48.0f,  0.0f },
+        { "Subtle", "Gravity Eyeballs",         -60.0f, 10.0f, 3.0f, 140.0f,  44.0f, 4.0f, 10.0f, 130.0f,   0.0f,  4.0f, false,  18.0f, 68.0f, 55.0f,  54.0f, 0,  1, 1, {  1.5f, -1.5f,  2.0f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  18.0f,  0.0f,  0.0f,  0.0f, 24.0f, 52.0f, 22.0f },
+        { "Subtle", "Gilded Age",               -68.0f, 12.0f, 4.0f, 160.0f,  58.0f, 6.5f, 10.0f, 120.0f,   0.0f,  2.0f, false,  46.0f, 76.0f, 92.0f,  34.0f, 0,  0, 3, {-12.0f,-12.0f, -5.0f,  8.5f,  6.0f,-12.0f,-12.0f,  0.0f,  0.0f },   0.0f, 56.0f,  0.0f, 12.0f,  0.0f,  0.0f,  0.0f },
+        { "Subtle", "Warm Tube Acoustic Grit",  -64.0f, 12.0f, 4.0f, 150.0f,  42.0f, 3.0f, 18.0f, 130.0f,   0.0f,  4.0f, false,  32.0f, 85.0f, 85.0f,  46.0f, 0,  3, 0, {  2.0f,  1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  8.0f,  0.0f,  0.0f, 20.0f,  0.0f },
+        { "Subtle", "Bluesy Acoustic Edge",     -66.0f, 14.0f, 4.5f, 160.0f,  35.0f, 3.0f, 15.0f, 120.0f,   0.0f,  4.0f, false,  22.0f, 75.0f, 75.0f,  38.0f, 0,  3, 0, {  1.5f,  2.0f,  0.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f,  0.0f, 14.0f,  0.0f },
+        { "Subtle", "Indie Sparkle Crunch",     -60.0f, 10.0f, 3.0f, 110.0f,  32.0f, 3.5f, 12.0f, 100.0f,   0.0f,  4.0f, false,  14.0f, 60.0f, 40.0f,  42.0f, 0,  5, 1, { -1.5f, -1.0f,  2.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f, 10.0f, 26.0f,  0.0f },
+        { "Subtle", "Midnight Tape Overdrive",  -64.0f, 12.0f, 4.0f, 150.0f,  48.0f, 3.5f, 16.0f, 140.0f,   0.0f,  4.0f, false,  38.0f, 90.0f, 92.0f,  34.0f, 0,  1, 0, {  2.5f,  0.0f, -1.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  14.0f,  6.0f,  0.0f,  0.0f,  0.0f, 18.0f,  0.0f },
+        { "Subtle", "Resonant Arena Lead",      -52.0f,  8.0f, 3.0f, 120.0f,  42.0f, 4.5f,  8.0f, 110.0f,   0.0f,  6.0f, false,  18.0f, 55.0f, 45.0f,  68.0f, 0,  3, 1, {  1.0f, -1.5f,  3.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f,  0.0f, 12.0f, 74.0f, 18.0f },
+
+        // --- Heavy (Tight prog, modern metal & huge wall-of-sound rhythm) ---
+        { "Heavy", "Chromosome",                -42.0f,  3.0f, 1.0f,  55.0f,  34.0f, 5.5f,  6.0f,  80.0f,   0.0f,  6.0f, false,  24.0f, 35.0f, 45.0f,  80.0f, 1,  3, 2, {  2.5f,  1.5f, -1.0f,  4.5f, -1.0f,  0.0f,  0.0f,  0.0f,  0.0f },  12.0f,  0.0f, 15.0f, 10.0f,  0.0f,  0.0f,  0.0f },
+        { "Heavy", "Deadheaded",                -46.0f,  6.0f, 1.8f,  95.0f,  48.0f, 6.0f,  8.0f, 110.0f,   0.0f,  5.0f, false,  32.0f, 40.0f, 30.0f,  85.0f, 1,  2, 2, {  3.0f, -2.5f, -3.5f,  3.0f,  4.5f,  0.0f,  0.0f,  0.0f,  0.0f },   8.0f,  0.0f,  0.0f,  8.0f, 16.0f, 42.0f, 86.0f },
+        { "Heavy", "Stockholm",                 -48.0f,  6.0f, 2.0f,  90.0f,  30.0f, 4.5f, 10.0f,  95.0f,   0.0f,  6.0f, false,  20.0f, 55.0f, 65.0f,  76.0f, 1,  1, 1, {  2.5f,  1.5f,  2.5f,  0.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  16.0f,  0.0f, 14.0f,  0.0f,  0.0f, 15.0f,  0.0f },
+        { "Heavy", "Fear of a Fuzz Planet",     -44.0f,  4.0f, 1.5f,  75.0f,  42.0f, 5.5f,  7.0f,  90.0f,   0.0f,  6.0f, false,  40.0f, 45.0f, 55.0f,  84.0f, 1,  2, 2, {  3.0f, -2.0f, -3.5f,  3.5f,  2.5f,  0.0f,  0.0f,  0.0f,  0.0f },   6.0f,  0.0f, 24.0f, 16.0f,  0.0f, 22.0f, 18.0f },
+        { "Heavy", "Modern Djent Chug",         -38.0f,  2.0f, 0.8f,  40.0f,  50.0f, 8.0f,  3.0f,  60.0f,   0.0f,  8.0f, false,  42.0f, 15.0f, 15.0f,  84.0f, 1,  2, 2, {  3.5f, -3.5f, -5.0f,  4.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f, 20.0f,  0.0f, 12.0f,  0.0f },
+        { "Heavy", "Overlord Guitar Orchestra", -48.0f,  8.0f, 2.0f, 110.0f,  35.0f, 5.0f, 10.0f, 100.0f,   0.0f,  5.0f, false,  22.0f, 45.0f, 35.0f,  82.0f, 1,  2, 2, {  3.0f, -2.0f, -4.5f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f },  10.0f,  0.0f,  0.0f, 12.0f, 10.0f, 25.0f, 82.0f },
+        { "Heavy", "Thrash Pit Razor",          -40.0f,  2.5f, 0.8f,  45.0f,  40.0f, 7.0f,  4.0f,  65.0f,   0.0f,  6.0f, false,  34.0f, 18.0f, 15.0f,  86.0f, 1,  3, 2, {  2.0f, -2.5f, -4.0f,  5.0f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f, 28.0f,  0.0f,  0.0f,  0.0f },
+
+        // --- Harsh (Bright, biting, chainsaw, black metal & abrasive shred) ---
+        { "Harsh", "Swedish Chainsaw HM-2",     -45.0f,  4.0f, 1.5f,  70.0f,  30.0f, 6.0f,  6.0f,  85.0f,   0.0f,  6.5f, false,  38.0f, 10.0f, 20.0f,  90.0f, 2,  1, 1, {  4.0f, -1.5f,  5.5f,  4.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 16.0f, 12.0f, 82.0f,  0.0f,  0.0f,  0.0f },
+        { "Harsh", "Frostbitten Black Metal",   -50.0f,  4.0f, 1.5f,  90.0f,  22.0f, 5.0f,  6.0f,  80.0f,   0.0f, 12.0f, false,  35.0f, 10.0f,  0.0f,  86.0f, 2,  5, 1, { -4.0f, -5.5f,  3.5f,  6.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 42.0f,  0.0f, 45.0f, 78.0f, 28.0f, 35.0f },
+        { "Harsh", "Industrial Destroy Fuzz",   -44.0f,  3.0f, 1.0f,  55.0f,  38.0f, 7.0f,  5.0f,  75.0f,   0.0f,  8.0f, false,  58.0f,  5.0f, 10.0f,  92.0f, 2,  1, 3, {  1.5f, -1.0f, -3.5f,  2.0f,  5.0f,  4.0f,  2.0f,  0.0f,  0.0f },   0.0f,  8.0f,  0.0f, 55.0f, 15.0f, 20.0f,  0.0f },
+        { "Harsh", "Glass Shatter Shimmer",     -52.0f,  6.0f, 2.0f,  95.0f,  46.0f, 6.0f,  6.0f,  90.0f,   0.0f,  6.0f, false,  38.0f, 12.0f,  0.0f,  74.0f, 2,  0, 1, { -5.0f, -4.5f,  4.0f,  8.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 18.0f,  0.0f, 36.0f, 94.0f, 65.0f, 50.0f },
+        { "Harsh", "Broken Radio Static",       -60.0f,  8.0f, 3.0f, 120.0f,  68.0f, 12.0f, 4.0f,  75.0f,   0.0f,  5.0f, false,  72.0f, 20.0f, 35.0f,  78.0f, 2,  5, 2, { -9.0f, -4.0f,  8.0f,  6.0f, -6.0f,  0.0f,  0.0f,  0.0f,  0.0f },  15.0f, 88.0f,  0.0f, 48.0f, 32.0f,  0.0f,  0.0f },
+        { "Harsh", "Lo-Fi Broken Amp",          -62.0f, 10.0f, 5.0f, 140.0f,  60.0f, 8.0f, 10.0f, 110.0f,   0.0f,  4.8f, false,  55.0f, 45.0f, 75.0f,  72.0f, 0,  5, 1, { -2.5f,  4.0f,  2.0f, -3.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  30.0f, 75.0f, 45.0f, 20.0f,  0.0f,  0.0f,  0.0f },
+        { "Harsh", "Razor Treble Buzzsaw",      -42.0f,  2.5f, 1.0f,  50.0f,  36.0f, 7.5f,  4.0f,  65.0f,   0.0f,  7.0f, false,  64.0f,  0.0f,  0.0f,  94.0f, 2,  5, 1, { -3.5f, -4.0f,  6.5f,  7.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 28.0f,  0.0f, 90.0f, 44.0f,  0.0f,  0.0f },
+
+        // --- Sludge (The absolute heaviest, thickest, earth-shaking presets) ---
+        { "Sludge", "Leviathonator",            -46.0f,  5.0f, 1.5f,  85.0f,  38.0f, 6.0f,  7.0f,  90.0f,   0.0f,  6.0f, false,  44.0f, 30.0f, 60.0f,  88.0f, 1,  3, 1, {  3.5f,  2.0f,  3.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  18.0f,  8.0f, 44.0f, 22.0f,  0.0f,  0.0f, 15.0f },
+        { "Sludge", "Semi Truck",               -50.0f,  8.0f, 2.5f, 120.0f,  52.0f, 7.5f,  8.0f, 110.0f,   0.0f,  5.0f, false,  54.0f, 24.0f, 68.0f,  88.0f, 2,  4, 2, {  6.0f,  4.5f,  1.5f,  2.0f, -4.5f,  0.0f,  0.0f,  0.0f,  0.0f },  42.0f, 32.0f, 74.0f, 22.0f,  0.0f, 16.0f, 46.0f },
+        { "Sludge", "Earthquake",               -58.0f, 14.0f, 5.0f, 200.0f,  62.0f, 8.0f, 10.0f, 150.0f,   0.0f,  3.0f, false,  66.0f, 58.0f, 84.0f,  94.0f, 2,  4, 3, { 11.0f,  8.0f,  1.5f, -5.0f, -7.5f,-10.0f,-12.0f,  0.0f,  0.0f },  84.0f, 36.0f, 88.0f,  0.0f,  0.0f, 48.0f, 98.0f },
+        { "Sludge", "Cavernous Doom Sludge",    -56.0f, 12.0f, 5.0f, 180.0f,  40.0f, 5.0f, 15.0f, 160.0f,   0.0f,  3.5f, false,  28.0f, 65.0f, 70.0f,  88.0f, 1,  4, 0, {  4.0f,  1.5f, -2.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  48.0f, 14.0f, 80.0f,  0.0f,  0.0f, 32.0f,  0.0f },
+        { "Sludge", "Symphony of Doom",         -54.0f, 10.0f, 4.0f, 160.0f,  45.0f, 6.0f, 12.0f, 140.0f,   0.0f,  3.0f, false,  30.0f, 60.0f, 55.0f,  86.0f, 1,  4, 1, {  2.5f,  1.5f, -1.5f,  1.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  38.0f, 10.0f, 45.0f,  0.0f,  0.0f, 30.0f, 92.0f },
+        { "Sludge", "Sub-Bass Baritone Wall",   -46.0f,  6.0f, 2.0f,  90.0f,  52.0f, 6.5f,  6.0f,  95.0f,   0.0f,  6.0f, false,  45.0f, 35.0f, 50.0f,  86.0f, 1,  4, 4, {  3.5f,  2.0f, -3.0f, -4.0f,  1.0f,  3.5f,  2.5f,  1.0f,  0.0f },  45.0f,  0.0f, 32.0f, 18.0f,  0.0f, 35.0f, 65.0f },
+        { "Sludge", "Acoustic Fuzz Monster",    -50.0f,  8.0f, 3.0f, 110.0f,  35.0f, 5.5f,  8.0f, 100.0f,   0.0f,  6.0f, false,  65.0f, 55.0f, 70.0f,  96.0f, 2,  4, 1, {  3.0f,  1.0f, -1.5f,  1.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  35.0f, 22.0f, 62.0f, 30.0f,  0.0f, 30.0f, 52.0f },
+        { "Sludge", "Subterranean Cello Drone", -66.0f, 14.0f, 6.0f, 220.0f,  62.0f, 6.0f, 18.0f, 180.0f,   0.0f,  2.5f, false,  24.0f, 80.0f, 85.0f,  66.0f, 0,  4, 1, {  5.5f,  3.0f, -3.0f, -6.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  86.0f,  6.0f, 52.0f,  0.0f,  0.0f, 44.0f, 70.0f },
+
+        // --- Effects (Rhythmic tremolo, stereo auto-pan & cavernous modulation) ---
+        { "Effects", "Killswitch Stutter",       -42.0f,  2.0f, 0.8f,  45.0f,  55.0f, 10.0f, 4.0f,  65.0f,  92.0f, 13.5f, false,  48.0f, 10.0f, 15.0f,  85.0f, 2,  2, 1, {  2.0f, -4.0f,  3.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 10.0f,  0.0f, 30.0f, 30.0f, 35.0f, 45.0f },
+        { "Effects", "Haunted Stereo Auto-Pan",  -58.0f, 10.0f, 3.0f, 140.0f,  35.0f,  4.0f, 12.0f, 120.0f,  82.0f,  2.8f, true,   15.0f, 70.0f, 60.0f,  64.0f, 0,  3, 0, {  1.5f, -1.0f,  2.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  28.0f, 12.0f,  0.0f,  0.0f, 40.0f, 40.0f, 68.0f },
+        { "Effects", "Blackgaze Shoegaze Wall",  -60.0f, 12.0f, 5.0f, 180.0f,  48.0f,  4.5f, 12.0f, 130.0f,  36.0f,  1.8f, true,   25.0f, 65.0f, 45.0f,  76.0f, 1,  2, 2, {  2.0f, -1.5f, -2.5f,  2.5f,  5.0f,  0.0f,  0.0f,  0.0f,  0.0f },  15.0f, 20.0f, 18.0f, 15.0f, 48.0f, 55.0f, 95.0f },
+        { "Effects", "Cybernetic Ice Machine",   -42.0f,  3.0f, 1.0f,  50.0f,  45.0f,  9.0f,  4.0f,  60.0f,  70.0f, 14.0f, true,   62.0f,  0.0f,  0.0f,  88.0f, 2,  5, 1, { -2.0f, -6.0f,  4.0f,  6.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f, 25.0f,  0.0f, 50.0f, 92.0f, 40.0f, 55.0f },
+        { "Effects", "Helicopter Chop Pan",      -44.0f,  3.0f, 1.0f,  55.0f,  50.0f,  8.0f,  5.0f,  70.0f,  96.0f,  9.2f, true,   36.0f, 25.0f, 30.0f,  78.0f, 1,  1, 1, {  2.0f, -2.5f,  2.5f,  3.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },   0.0f,  0.0f,  0.0f, 18.0f, 20.0f, 45.0f, 50.0f },
+        { "Effects", "Cathedral Octave Swell",   -64.0f, 14.0f, 6.0f, 200.0f,  56.0f,  4.0f, 20.0f, 170.0f,  42.0f,  1.2f, true,   12.0f, 80.0f, 70.0f,  58.0f, 0,  2, 1, {  2.0f, -2.0f,  1.5f,  4.0f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  20.0f,  0.0f,  0.0f,  0.0f, 30.0f, 75.0f, 100.0f },
+        { "Effects", "Swarming Doom Tremolo",    -52.0f,  8.0f, 3.0f, 130.0f,  46.0f,  6.0f, 10.0f, 120.0f,  76.0f,  5.4f, false,  34.0f, 50.0f, 60.0f,  86.0f, 1,  4, 1, {  3.5f,  2.0f, -2.0f,  0.5f,  0.0f,  0.0f,  0.0f,  0.0f,  0.0f },  42.0f, 14.0f, 58.0f,  0.0f,  0.0f, 36.0f, 62.0f }
     };
 }
 
@@ -248,9 +280,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout FSDistortion1AudioProcessor:
             "FROST METAL COMBO"
         }, 1));
 
-    // Dynamic Tone Stack Mode + 9 Bands
+    // Dynamic EQ Adjuster Mode + 9 Bands
     params.push_back (std::make_unique<juce::AudioParameterChoice> (
-        juce::ParameterID { "eqMode", 1 }, "Tone Stack Bands",
+        juce::ParameterID { "eqMode", 1 }, "EQ Adjuster Bands",
         juce::StringArray { "3-BAND", "4-BAND", "5-BAND", "7-BAND", "9-BAND" }, 1));
 
     const float defaultEqVals[9] = { 2.5f, -2.5f, 1.5f, 2.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
@@ -344,7 +376,7 @@ void FSDistortion1AudioProcessor::applyPreset (int index)
         }
     };
 
-    // Intentionally leave "inputGain", "output", "masterVol", and "monoMode" untouched
+    // Preserve IN, OUT, VOL, and STEREO/MONO when switching presets
     setParam ("gate",         p.gate);
     setParam ("gateKnee",     p.gateKnee);
     setParam ("gateAttack",   p.gateAttack);
@@ -471,13 +503,11 @@ void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesP
     spec.maximumBlockSize = static_cast<juce::uint32> (safeBlock);
     spec.numChannels      = numChannels;
 
-    // Gate & Pre-Compressor
     gateEnvState  = 0.0f;
     gateGainState = 1.0f;
     preCompressor.prepare (spec);
     compDryBuffer.setSize (static_cast<int> (numChannels), safeBlock * 2, false, true, true);
 
-    // Pre-EQ
     preHPF.prepare (spec);
     preMidPush.prepare (spec);
     preFizzCut.prepare (spec);
@@ -487,7 +517,6 @@ void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesP
     *preFizzCut.state = *juce::dsp::IIR::Coefficients<float>::makeLowPass (
         sampleRate, 5200.0f, 0.707f);
 
-    // 4x Oversampling
     oversampler = std::make_unique<juce::dsp::Oversampling<float>> (
         numChannels, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true);
     oversampler->initProcessing (static_cast<size_t> (safeBlock));
@@ -497,7 +526,6 @@ void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesP
     dcBlockStage2.assign (numChannels, DCBlockerState{});
     sludgeEnv.assign (numChannels, 0.0f);
 
-    // Tone Mutations
     darkSubStates.assign (numChannels, MultiOctaveSubState{});
     noiseStates.resize (numChannels);
     for (size_t ch = 0; ch < numChannels; ++ch)
@@ -515,15 +543,12 @@ void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesP
     coldScoop.prepare (spec);
     coldIceShelf.prepare (spec);
 
-    // Tremolo / Pan
     tremoloPhase = 0.0;
 
-    // Shared clean-tracked multi-octave buffers
     octSubStates.assign (numChannels, MultiOctaveSubState{});
     subOct1Buffer.setSize (static_cast<int> (numChannels), safeBlock * 2, false, true, true);
     subOct2Buffer.setSize (static_cast<int> (numChannels), safeBlock * 2, false, true, true);
 
-    // RESONATE
     resOctUpDC.assign (numChannels, DCBlockerState{});
     resChorusSize = static_cast<int> (sampleRate * 0.045) + 32;
     resChorusBuffers.assign (numChannels, std::vector<float> (static_cast<size_t> (resChorusSize), 0.0f));
@@ -547,7 +572,6 @@ void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesP
     *resHighShelf.state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf (
         sampleRate, 5000.0f, 0.707f, juce::Decibels::decibelsToGain (5.5f));
 
-    // OVERLORD
     ovlOctUpDC.assign (numChannels, DCBlockerState{});
     ovlEnsSize = static_cast<int> (sampleRate * 0.08) + 64;
     ovlEnsBuffers.assign (numChannels, std::vector<float> (static_cast<size_t> (ovlEnsSize), 0.0f));
@@ -573,15 +597,12 @@ void FSDistortion1AudioProcessor::prepareToPlay (double sampleRate, int samplesP
     *ovlHighShelf.state = *juce::dsp::IIR::Coefficients<float>::makeHighShelf (
         sampleRate, 5200.0f, 0.707f, juce::Decibels::decibelsToGain (6.5f));
 
-    // Clipper Warmth
     clipWarmDC.assign (numChannels, DCBlockerState{});
     clipWarmLP.assign (numChannels, 0.0f);
 
-    // Dynamic 9-Band Tone Stack
     for (auto& f : eqFilters)
         f.prepare (spec);
 
-    // 5-Model Amp Voicing Engine
     ampHPF.prepare (spec);
     ampPeak1.prepare (spec);
     ampPeak2.prepare (spec);
@@ -1019,7 +1040,7 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
         }
     }
 
-    // Stage 2: 4x Oversampled Distortion with 3 Distinct Topologies (SOFT / CRUNCH / DESTROY)
+    // Stage 2: 4x Oversampled Distortion (SOFT / CRUNCH / DESTROY)
     if (distortionActive)
     {
         auto oversampledBlock = oversampler->processSamplesUp (block);
@@ -1053,7 +1074,6 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
 
                 if (driveMode == 0)
                 {
-                    // SOFT: warm tube/tape saturation preserving pick dynamics
                     x = (2.0f / juce::MathConstants<float>::pi) * std::atan (x * gain1 * 1.15f + dynamicBias)
                       - (2.0f / juce::MathConstants<float>::pi) * std::atan (dynamicBias);
                     x = dcBlockStage1[ch].process (x);
@@ -1061,7 +1081,6 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
                 }
                 else if (driveMode == 1)
                 {
-                    // CRUNCH: tight modern heavy metal asymmetric cascade
                     x = std::tanh (x * gain1 + dynamicBias) - std::tanh (dynamicBias);
                     x = dcBlockStage1[ch].process (x);
 
@@ -1073,7 +1092,6 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
                 }
                 else
                 {
-                    // DESTROY: full-wave octave-fuzz rectification + sine wavefolder + stepped industrial rip
                     x = std::tanh (x * gain1 * 1.15f + dynamicBias) - std::tanh (dynamicBias);
                     x = dcBlockStage1[ch].process (x);
 
@@ -1082,7 +1100,6 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
                     const float hardClip = juce::jlimit (-0.75f, 0.75f, x * gain2 * 0.85f) * 1.25f;
                     const float rawMix   = fold * 0.42f + octFuzz * 0.33f + hardClip * 0.45f;
 
-                    // Subtle bit-quantized stairstep edge for unmistakable industrial aggression
                     const float steps    = 14.0f - d * 6.0f;
                     const float crushed  = std::round (rawMix * steps) / steps;
                     x = std::tanh ((rawMix * 0.72f + crushed * 0.28f) * 1.35f);
@@ -1110,7 +1127,7 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
         smoothedDrive.skip (numSamples * 4);
     }
 
-    // Stage 3: Dynamic 3 / 4 / 5 / 7 / 9-Band Tone Stack
+    // Stage 3: Dynamic 3 / 4 / 5 / 7 / 9-Band EQ Adjuster
     const int activeEqBands = getNumBandsForEqMode (eqMode);
     for (int i = 0; i < activeEqBands; ++i)
         eqFilters[static_cast<size_t> (i)].process (context);
@@ -1202,7 +1219,6 @@ void FSDistortion1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
 
             if (tremPan && totalNumOutputChannels >= 2)
             {
-                // Stereo constant-power auto-pan
                 const float panPos = juce::jlimit (0.0f, 1.0f, 0.5f + 0.5f * shaped * effDepth);
                 const float angle  = panPos * juce::MathConstants<float>::halfPi;
                 const float gainL  = std::cos (angle) * panScale;
